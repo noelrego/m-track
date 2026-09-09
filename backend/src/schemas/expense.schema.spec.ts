@@ -19,6 +19,7 @@ describe('ExpenseSchema EMI compatibility', () => {
       });
 
       expect(expense.validateSync()).toBeUndefined();
+      expect(expense.journalId).toBeUndefined();
       expect(expense.emiPlanId).toBeUndefined();
       expect(expense.emiInstallmentNumber).toBeUndefined();
       expect(expense.emiInstallmentCount).toBeUndefined();

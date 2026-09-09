@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   BarChart3,
+  BookOpen,
   FolderKanban,
   Home,
   Landmark,
@@ -47,6 +48,12 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     icon: Landmark,
     label: 'EMIs',
     path: '/emis',
+    roles: [UserRole.Admin, UserRole.User],
+  },
+  {
+    icon: BookOpen,
+    label: 'Spending journals',
+    path: '/spending-journals',
     roles: [UserRole.Admin, UserRole.User],
   },
   {

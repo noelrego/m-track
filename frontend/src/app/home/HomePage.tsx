@@ -7,6 +7,7 @@ import {
 import { Link } from 'react-router-dom';
 import {
   ArrowUpRight,
+  BookOpen,
   CalendarDays,
   CircleDollarSign,
   Loader2,
@@ -33,10 +34,12 @@ import type {
   ReportInsightsResponse,
 } from './home.types';
 import { WeeklyExpenseChart } from './WeeklyExpenseChart';
+import type { JournalOverview } from '../spending-journals/journal.types';
 
 interface DashboardData {
   categoryCards: CurrentMonthCategoryCardsResponse | null;
   emiOverview: EmiOverview | null;
+  journalOverview: JournalOverview | null;
   insights: ReportInsightsResponse | null;
   topExpenses: CurrentMonthTopExpensesResponse | null;
   weekly: CurrentMonthWeeklyReportResponse | null;
@@ -45,6 +48,7 @@ interface DashboardData {
 const emptyDashboardData: DashboardData = {
   categoryCards: null,
   emiOverview: null,
+  journalOverview: null,
   insights: null,
   topExpenses: null,
   weekly: null,
@@ -131,6 +135,7 @@ function HomePage() {
         weeklyData,
         topExpensesData,
         emiOverviewData,
+        journalOverviewData,
       ] =
         await Promise.all([
           fetchApi<ReportInsightsResponse>('/report/insights', signal),
@@ -147,12 +152,14 @@ function HomePage() {
             signal,
           ),
           fetchApi<EmiOverview>('/emis/overview', signal),
+          fetchApi<JournalOverview>('/spending-journals/overview', signal),
         ]);
 
       if (!signal?.aborted) {
         setDashboardData({
           categoryCards: categoryCardsData,
           emiOverview: emiOverviewData,
+          journalOverview: journalOverviewData,
           insights: insightsData,
           topExpenses: topExpensesData,
           weekly: weeklyData,
@@ -255,6 +262,8 @@ function HomePage() {
           />
         </motion.div>
       </div>
+
+      <JournalOverviewStrip data={dashboardData.journalOverview} />
 
       <div className="grid gap-7 xl:grid-cols-[1.35fr_0.85fr]">
         <section className="rounded-lg border border-[#eadfd5] bg-white p-5 shadow-xl shadow-[#dfb49f]/15 sm:p-6">
@@ -364,6 +373,26 @@ function HomePage() {
         onCreated={handleExpenseCreated}
       />
     </section>
+  );
+}
+
+function JournalOverviewStrip({ data }: { data: JournalOverview | null }) {
+  const progress = useDashboardAnimationProgress(JSON.stringify(data));
+  return (
+    <Link to="/spending-journals" className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-y border-[#d6e9e4] py-4 transition hover:border-[#66bfb6]">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-[#eaf7f4] text-[#287d75]"><BookOpen size={21} /></span>
+        <div>
+          <h3 className="text-sm font-bold text-zinc-900">Spending journals</h3>
+          <p className="mt-1 text-xs text-zinc-500">{data ? `${data.openJournals} open / ${data.completedJournals} completed` : 'Loading journals...'}</p>
+        </div>
+      </div>
+      <div className="ml-auto flex min-w-0 items-center gap-4 sm:gap-6">
+        <div className="text-right"><p className="text-xl font-bold tabular-nums text-[#287d75]">{data ? animateNumber(data.totalJournals, progress) : '-'}</p><p className="text-[10px] text-zinc-500">journals</p></div>
+        <div className="min-w-0 text-right"><p className="break-words text-sm font-bold tabular-nums text-zinc-900">{data ? formatInr(animateNumber(data.totalPaise, progress)) : '-'}</p><p className="mt-0.5 text-[10px] text-zinc-500">All-time spend</p></div>
+        <ArrowUpRight size={17} className="shrink-0 text-[#287d75]" />
+      </div>
+    </Link>
   );
 }
 

@@ -19,6 +19,15 @@ const monthKeyPattern = /^\d{4}-\d{2}$/;
 const safeTextPattern = /^[^<>]*$/;
 
 export class CreateExpenseDto {
+  @ApiPropertyOptional({
+    description: 'Optional owned spending journal. Null removes an existing link on update.',
+    nullable: true,
+    type: String,
+  })
+  @IsOptional()
+  @IsMongoId()
+  journalId?: string | null;
+
   @ApiProperty({
     example: 12500,
     minimum: 1,
@@ -145,6 +154,12 @@ export class ExpenseTagDto {
 }
 
 export class ExpenseResponseDto {
+  @ApiPropertyOptional()
+  journalId?: string;
+
+  @ApiPropertyOptional()
+  journalName?: string;
+
   @ApiProperty({ example: '665d2fb4d5f6a0a42f1f9a23' })
   id: string;
 

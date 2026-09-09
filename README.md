@@ -6,12 +6,12 @@ Money Track app for daily usage.
 
 - `frontend`: React, Vite, and Tailwind CSS app.
 - `backend`: NestJS API with MongoDB connection through Mongoose.
-- `docker-compose.yml`: development setup with containers kept alive for manual `exec` workflows.
+- `docker-compose.yml`: development setup that starts React, NestJS, and local MongoDB.
 - `docker-compose.prod.yml`: production setup that starts the built frontend and backend directly.
 
 ## Development
 
-Build and start the idle development containers:
+Build and start the development containers with hot reload:
 
 ```bash
 docker compose up -d --build
@@ -24,16 +24,16 @@ docker compose up -d --build frontend
 docker compose up -d --build backend
 ```
 
-Run the frontend when you want it:
+Follow frontend logs:
 
 ```bash
-docker compose exec frontend npm run dev
+docker compose logs -f frontend
 ```
 
-Run the backend when you want it:
+Follow backend logs:
 
 ```bash
-docker compose exec backend npm run start:dev
+docker compose logs -f backend
 ```
 
 The apps are exposed at:
@@ -42,13 +42,68 @@ The apps are exposed at:
 - Backend: http://localhost:3000
 - Backend health: http://localhost:3000/api/health
 - Swagger API docs: http://localhost:3000/api/docs when `SWAGGER_ENABLED=true`
-- Mongo Express dev UI: http://localhost:8081
 
 The source folders are bind-mounted into the containers, while `/app/node_modules`
 uses anonymous Docker volumes so container dependencies are not overwritten by the
 host filesystem.
 
+After changing a package lockfile, refresh that container's dependency volume:
+
+```bash
+docker compose exec frontend npm ci
+docker compose restart frontend
+# Use backend in place of frontend for backend dependency changes.
+```
+
 Local npm scripts require Node.js `>=20.19.0`; the Dockerfiles use Node 22.
+
+Development Compose overrides `MONGO_URI` to `mongodb://mongo:27017/m_track`
+(or the database named by `MONGO_INITDB_DATABASE`) so it always uses the local
+container, even when `backend/.env` contains a cloud connection. It also sets the
+frontend API URL and backend CORS origins from `FRONTEND_PORT`/`BACKEND_PORT`.
+The production Compose file and hosted environment configuration are unchanged.
+
+## Spending Journals
+
+Spending journals group expenses for a trip, occasion, or visit across any dates.
+The `/spending-journals` page is available to admins and regular users. Create a
+journal, expand it, then use **Add expense** to record its entries with the usual
+amount, date, category, notes, and tags. All categories except EMIs are supported.
+Each journal shows its all-time total, category split, and paginated entries.
+Journal counts and total spending also appear on the dashboard.
+
+Use the optional **Spending journal** field in the regular add/edit form to link
+an existing expense, move it between journals, or select **No journal** to unlink
+it. Journals can be renamed, completed, and reopened. Completing a journal is an
+organizational status; expenses remain editable. Deleting an entry deletes the
+underlying expense and updates monthly reports as well as the journal total.
+
+Data model: the `spending_journals` collection holds the owner, name, description,
+and status. An optional `journalId` on the existing `expenses` collection links
+each entry to one journal. There is no second expense copy or stored total to
+synchronize. Existing documents need no migration. Monthly reports keep using
+each expense's actual date, while journal totals span all dates, including any
+future-dated entries. API access is scoped to the authenticated owner.
+
+Routes (under `/api`):
+
+- `POST /spending-journals` and `GET /spending-journals?page=1&limit=10`
+- `GET /spending-journals/overview` and `GET /spending-journals/options`
+- `PATCH /spending-journals/:journalId`
+- `GET /spending-journals/:journalId/expenses?page=1&limit=10`
+- `POST /spending-journals/:journalId/expenses`
+- `PATCH /spending-journals/:journalId/expenses/:expenseId`
+- `DELETE /spending-journals/:journalId/expenses/:expenseId`
+
+Run the journal integration checks against a disposable local database:
+
+```bash
+docker compose exec backend npm run test:journals
+```
+
+These checks cover cross-month totals, existing reports and records, ownership,
+pagination, editing, deletion, linking, and EMI exclusion. They do not modify the
+development database.
 
 Dates are stored in MongoDB as UTC BSON `Date` values. API responses should expose
 date-time fields as ISO 8601 UTC strings, such as `2026-05-20T10:30:00.000Z`, and
@@ -96,10 +151,10 @@ Vercel URL or your custom domain. OpenRouter receives this value through the
 `HTTP-Referer` header, and `OPENROUTER_APP_NAME` through the
 `X-OpenRouter-Title` header.
 
-6. Restart the backend after changing env values:
+6. Recreate the backend after changing env values:
 
 ```bash
-docker compose exec backend npm run start:dev
+docker compose up -d --force-recreate backend
 ```
 
 Or on Render, redeploy/restart the NestJS service after saving the environment

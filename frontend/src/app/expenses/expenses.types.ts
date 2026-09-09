@@ -12,6 +12,8 @@ export interface ExpenseTag {
 }
 
 export interface ExpenseItem {
+  journalId?: string;
+  journalName?: string;
   id: string;
   amountPaise: number;
   date: string;

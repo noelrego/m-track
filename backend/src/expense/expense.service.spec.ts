@@ -25,6 +25,7 @@ describe('ExpenseService note search', () => {
     categoryModel as never,
     {} as never,
     { error: jest.fn() } as never,
+    {} as never,
   );
 
   beforeEach(() => {

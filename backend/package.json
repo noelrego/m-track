@@ -15,6 +15,7 @@
     "seed:root-admin": "ts-node -r tsconfig-paths/register src/scripts/seed-root-admin.ts",
     "seed:root-admin:prod": "node dist/scripts/seed-root-admin.js",
     "test": "jest",
+    "test:journals": "npm run build && node test/spending-journals.integration.cjs",
     "test:watch": "jest --watch"
   },
   "dependencies": {

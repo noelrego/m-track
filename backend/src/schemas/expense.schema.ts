@@ -58,6 +58,9 @@ export class Expense {
   })
   note?: string;
 
+  @Prop({ type: String })
+  journalId?: string;
+
   @Prop({
     type: String,
     index: true,
@@ -87,6 +90,10 @@ ExpenseSchema.index({ ownerUserId: 1, spentAt: -1, createdAt: -1 });
 ExpenseSchema.index({ ownerUserId: 1, monthKey: 1 });
 ExpenseSchema.index({ ownerUserId: 1, monthKey: 1, categoryId: 1 });
 ExpenseSchema.index({ ownerUserId: 1, tagIds: 1, spentAt: 1 });
+ExpenseSchema.index(
+  { ownerUserId: 1, journalId: 1, spentAt: -1, createdAt: -1, _id: -1 },
+  { partialFilterExpression: { journalId: { $type: 'string' } } },
+);
 ExpenseSchema.index(
   { ownerUserId: 1, emiPlanId: 1, emiInstallmentNumber: 1 },
   {

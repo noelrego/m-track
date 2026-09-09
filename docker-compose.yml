@@ -6,12 +6,15 @@ services:
       target: development
     env_file:
       - ./frontend/.env
+    environment:
+      VITE_API_URL: http://localhost:${BACKEND_PORT:-3000}
+      VITE_PORT: 5173
     ports:
       - "${FRONTEND_PORT:-5173}:5173"
     volumes:
       - ./frontend:/app
       - /app/node_modules
-    command: sh -c "while true; do sleep 3600; done"
+    command: npm run dev
   backend:
     build:
       context: ./backend
@@ -19,12 +22,16 @@ services:
       target: development
     env_file:
       - ./backend/.env
+    environment:
+      MONGO_URI: mongodb://mongo:27017/${MONGO_INITDB_DATABASE:-m_track}
+      PORT: 3000
+      CORS_ORIGIN: http://localhost:${FRONTEND_PORT:-5173},http://127.0.0.1:${FRONTEND_PORT:-5173}
     ports:
       - "${BACKEND_PORT:-3000}:3000"
     volumes:
       - ./backend:/app
       - /app/node_modules
-    command: sh -c "while true; do sleep 3600; done"
+    command: npm run start:dev
     depends_on:
       - mongo
 

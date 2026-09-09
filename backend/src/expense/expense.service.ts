@@ -19,6 +19,7 @@ import {
 } from '../schemas/category.schema';
 import { Expense, ExpenseDocument } from '../schemas/expense.schema';
 import { Tag, TagDocument } from '../schemas/tag.schema';
+import { SpendingJournal, SpendingJournalDocument } from '../schemas/spending-journal.schema';
 
 interface MonthRange {
   end: Date;
@@ -31,6 +32,7 @@ interface MonthRange {
 interface ExpenseRelations {
   categories: Map<string, CategoryDocument>;
   tags: Map<string, TagDocument>;
+  journals: Map<string, SpendingJournalDocument>;
 }
 
 interface CategoryAggregate {
@@ -46,6 +48,7 @@ export class ExpenseService {
     @InjectModel(Category.name) private readonly categoryModel: Model<CategoryDocument>,
     @InjectModel(Tag.name) private readonly tagModel: Model<TagDocument>,
     private readonly logger: AppLogger,
+    @InjectModel(SpendingJournal.name) private readonly journalModel: Model<SpendingJournalDocument>,
   ) {}
 
   async createExpense(
@@ -60,6 +63,9 @@ export class ExpenseService {
       );
       this.ensureRegularExpenseCategory(category);
       await this.ensureTagsBelongToUser(createExpenseDto.tagIds ?? [], ownerUserId);
+      if (createExpenseDto.journalId) {
+        await this.ensureJournalBelongsToUser(createExpenseDto.journalId, ownerUserId);
+      }
 
       const expense = await this.expenseModel.create({
         ownerUserId,
@@ -69,6 +75,7 @@ export class ExpenseService {
         categoryId: createExpenseDto.categoryId,
         tagIds: this.uniqueIds(createExpenseDto.tagIds ?? []),
         note: createExpenseDto.note || undefined,
+        journalId: createExpenseDto.journalId || undefined,
       });
 
       this.logger.info('Expense created successfully');
@@ -180,6 +187,18 @@ export class ExpenseService {
     }
 
     try {
+      if (updateExpenseDto.journalId !== undefined) {
+        if (updateExpenseDto.journalId) {
+          await this.ensureJournalBelongsToUser(updateExpenseDto.journalId, ownerUserId);
+          const category = await this.categoryModel.findById(
+            updateExpenseDto.categoryId || expense.categoryId,
+          ).exec();
+          if (!category) throw new NotFoundException('Category not found');
+          this.ensureRegularExpenseCategory(category);
+        }
+        expense.journalId = updateExpenseDto.journalId || undefined;
+      }
+
       if (updateExpenseDto.amountPaise !== undefined) {
         expense.amountPaise = updateExpenseDto.amountPaise;
       }
@@ -434,7 +453,7 @@ export class ExpenseService {
     return response;
   }
 
-  private async toExpenseResponses(
+  async toExpenseResponses(
     expenses: ExpenseDocument[],
     ownerUserId: string,
   ): Promise<ExpenseResponseDto[]> {
@@ -449,18 +468,23 @@ export class ExpenseService {
   ): Promise<ExpenseRelations> {
     const categoryIds = this.uniqueIds(expenses.map((expense) => expense.categoryId));
     const tagIds = this.uniqueIds(expenses.flatMap((expense) => expense.tagIds));
-    const [categories, tags] = await Promise.all([
+    const journalIds = this.uniqueIds(expenses.flatMap((expense) => expense.journalId ? [expense.journalId] : []));
+    const [categories, tags, journals] = await Promise.all([
       categoryIds.length
         ? this.categoryModel.find({ _id: { $in: categoryIds } }).exec()
         : Promise.resolve([]),
       tagIds.length
         ? this.tagModel.find({ _id: { $in: tagIds }, ownerUserId }).exec()
         : Promise.resolve([]),
+      journalIds.length
+        ? this.journalModel.find({ _id: { $in: journalIds }, ownerUserId }).exec()
+        : Promise.resolve([]),
     ]);
 
     return {
       categories: new Map(categories.map((category) => [category.id, category])),
       tags: new Map(tags.map((tag) => [tag.id, tag])),
+      journals: new Map(journals.map((journal) => [journal.id, journal])),
     };
   }
 
@@ -484,6 +508,8 @@ export class ExpenseService {
         .filter((tag): tag is TagDocument => Boolean(tag))
         .map((tag) => ({ id: tag.id, name: tag.name })),
       note: expense.note,
+      journalId: expense.journalId,
+      journalName: expense.journalId ? relations.journals.get(expense.journalId)?.name : undefined,
       monthKey: expense.monthKey,
       emiPlanId: expense.emiPlanId,
       emiInstallmentNumber: expense.emiInstallmentNumber,
@@ -541,6 +567,12 @@ export class ExpenseService {
 
   private toMonthKey(year: number, month: number): string {
     return `${year}-${String(month).padStart(2, '0')}`;
+  }
+
+  private async ensureJournalBelongsToUser(journalId: string, ownerUserId: string) {
+    if (!isValidObjectId(journalId) || !await this.journalModel.exists({ _id: journalId, ownerUserId })) {
+      throw new NotFoundException('Spending journal not found');
+    }
   }
 
   private escapeRegex(value: string): string {

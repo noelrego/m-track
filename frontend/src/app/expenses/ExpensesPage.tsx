@@ -31,6 +31,8 @@ import {
   parseInrToPaise,
 } from '../../shared/utils/money';
 import { AddExpenseModal } from '../home/AddExpenseModal';
+import { JournalSelector } from '../spending-journals/JournalSelector';
+import { Link } from 'react-router-dom';
 import type {
   CategoryOption,
   ExpenseItem,
@@ -47,6 +49,7 @@ import type {
 } from '../emis/emi.types';
 
 interface ExpenseFormState {
+  journalId: string;
   amount: string;
   categoryId: string;
   date: string;
@@ -159,6 +162,7 @@ function normalizeCategoryOrder(categories: CategoryOption[]) {
 
 function getEmptyExpenseForm(monthKey: string): ExpenseFormState {
   return {
+    journalId: '',
     amount: '',
     categoryId: '',
     date: getDefaultDateForMonth(monthKey),
@@ -170,6 +174,7 @@ function getEmptyExpenseForm(monthKey: string): ExpenseFormState {
 
 function getExpenseForm(expense: ExpenseItem): ExpenseFormState {
   return {
+    journalId: expense.journalId ?? '',
     amount: formatAmountInput(expense.amountPaise),
     categoryId: expense.category.id,
     date: expense.date,
@@ -530,6 +535,7 @@ function ExpensesPage() {
 
     const payload = {
       amountPaise,
+      journalId: expenseForm.journalId || null,
       date: expenseForm.date,
       ...(editingExpense?.category.id !== expenseForm.categoryId
         ? { categoryId: expenseForm.categoryId }
@@ -880,6 +886,11 @@ function ExpensesPage() {
                             <span>
                               {expense.category.name} • {getDateLabel(expense.date)}
                             </span>
+                            {expense.journalId ? (
+                              <Link className="max-w-[200px] truncate text-xs font-semibold text-[#287d75] hover:underline" to="/spending-journals">
+                                {expense.journalName ?? 'Spending journal'}
+                              </Link>
+                            ) : null}
                             {expense.emiPlanId ? (
                               <span className="inline-flex h-5 items-center rounded-full bg-[#dff4f1] px-2 text-[9px] font-bold uppercase leading-none text-[#287d75]">
                                 EMI {expense.emiInstallmentNumber ?? '-'} /{' '}
@@ -1156,6 +1167,8 @@ function ExpensesPage() {
               ) : null}
             </div>
           </div>
+
+          {isFormOpen ? <JournalSelector value={expenseForm.journalId} onChange={(id) => updateFormField('journalId', id)} disabled={isSaving} /> : null}
 
           <label className="block">
             <span className="text-xs font-semibold text-zinc-800">Note</span>

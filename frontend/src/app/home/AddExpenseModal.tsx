@@ -13,8 +13,13 @@ import { normalizeInrInput, parseInrToPaise } from '../../shared/utils/money';
 import { EmiScheduleFields } from '../emis/EmiScheduleFields';
 import type { EmiAmountMode, EmiScheduleFormValue } from '../emis/emi.types';
 import type { CategoryOption, TagOption } from './home.types';
+import type { ExpenseItem } from '../expenses/expenses.types';
+import type { JournalOption } from '../spending-journals/journal.types';
+import { JournalSelector } from '../spending-journals/JournalSelector';
 
 interface AddExpenseModalProps {
+  journal?: JournalOption;
+  expense?: ExpenseItem | null;
   initialCategoryKey?: ExpenseCategoryKey;
   initialDate?: string;
   isOpen: boolean;
@@ -49,6 +54,8 @@ function normalizeCategoryOrder(categories: CategoryOption[]) {
 }
 
 export function AddExpenseModal({
+  journal,
+  expense,
   initialCategoryKey,
   initialDate,
   isOpen,
@@ -56,6 +63,7 @@ export function AddExpenseModal({
   onCreated,
 }: AddExpenseModalProps) {
   const [amount, setAmount] = useState('');
+  const [journalId, setJournalId] = useState('');
   const [date, setDate] = useState(getTodayDateInputValue);
   const [emiName, setEmiName] = useState('');
   const [emiLender, setEmiLender] = useState('');
@@ -78,7 +86,13 @@ export function AddExpenseModal({
       return;
     }
 
-    setDate(initialDate ?? getTodayDateInputValue());
+    setDate(expense?.date ?? initialDate ?? getTodayDateInputValue());
+    setAmount(expense ? (expense.amountPaise / 100).toFixed(2) : '');
+    setNote(expense?.note ?? '');
+    setSelectedCategoryId(expense?.category.id ?? '');
+    setSelectedTagIds(expense?.tags.map((tag) => tag.id) ?? []);
+    setJournalId(journal?.id ?? expense?.journalId ?? '');
+    setError('');
 
     const controller = new AbortController();
 
@@ -87,7 +101,7 @@ export function AddExpenseModal({
     return () => {
       controller.abort();
     };
-  }, [initialCategoryKey, initialDate, isOpen]);
+  }, [initialCategoryKey, initialDate, isOpen, journal?.id, expense]);
 
   const selectedCategory = categories.find(
     (category) => category.id === selectedCategoryId,
@@ -144,8 +158,13 @@ export function AddExpenseModal({
       }
 
       const categoryOptions = normalizeCategoryOrder(
-        Array.isArray(categoriesData) ? categoriesData : [],
+        (Array.isArray(categoriesData) ? categoriesData : []).filter(
+          (category: CategoryOption) => !(journal || expense) || category.normalizedName !== ExpenseCategoryKey.Emis,
+        ),
       );
+      if (expense && !categoryOptions.some((category) => category.id === expense.category.id)) {
+        categoryOptions.push({ ...expense.category, normalizedName: expense.category.normalizedName ?? ExpenseCategoryKey.Needs });
+      }
 
       setCategories(categoryOptions);
       setTags(Array.isArray(tagsData) ? tagsData : []);
@@ -256,8 +275,9 @@ export function AddExpenseModal({
     setIsSaving(true);
 
     try {
-      const response = await apiFetch(isEmi ? '/emis' : '/expenses', {
-        method: 'POST',
+      const expensePath = journal ? `/spending-journals/${journal.id}/expenses` : '/expenses';
+      const response = await apiFetch(isEmi ? '/emis' : expense ? `${expensePath}/${expense.id}` : expensePath, {
+        method: expense ? 'PATCH' : 'POST',
         body: JSON.stringify(
           isEmi
             ? {
@@ -274,9 +294,10 @@ export function AddExpenseModal({
             : {
                 amountPaise,
                 date,
-                categoryId: selectedCategoryId,
+                ...(expense?.category.id === selectedCategoryId ? {} : { categoryId: selectedCategoryId }),
                 tagIds: selectedTagIds,
-                note: note.trim() || undefined,
+                note: note.trim(),
+                journalId: journalId || null,
               },
         ),
       });
@@ -339,13 +360,13 @@ export function AddExpenseModal({
   return (
     <Modal
       description={
-        isEmi
+        journal ? journal.name : isEmi
           ? 'Create the monthly schedule once and manage it from EMIs.'
           : 'Add the spend before it gets fuzzy.'
       }
       isOpen={isOpen}
       onClose={closeModal}
-      title={isEmi ? 'Add EMI plan' : 'Add expense'}
+      title={expense ? 'Edit expense' : isEmi ? 'Add EMI plan' : 'Add expense'}
     >
       <form className="space-y-3.5" onSubmit={handleSubmit}>
         <div>
@@ -496,6 +517,10 @@ export function AddExpenseModal({
           </div>
         </div>
 
+        {isOpen && !journal && !isEmi ? (
+          <JournalSelector value={journalId} onChange={setJournalId} disabled={isSaving} />
+        ) : null}
+
         <label className="block">
           <span className="text-xs font-semibold text-zinc-800">Note</span>
           <textarea
@@ -528,7 +553,7 @@ export function AddExpenseModal({
             type="submit"
           >
             {isSaving ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />}
-            {isEmi ? 'Create EMI' : 'Add expense'}
+            {expense ? 'Save changes' : isEmi ? 'Create EMI' : 'Add expense'}
           </button>
         </div>
       </form>

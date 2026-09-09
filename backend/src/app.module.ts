@@ -12,6 +12,7 @@ import { ExpenseModule } from './expense/expense.module';
 import { EmiModule } from './emi/emi.module';
 import { ReportModule } from './report/report.module';
 import { TagsModule } from './tags/tags.module';
+import { SpendingJournalsModule } from './spending-journals/spending-journals.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { TagsModule } from './tags/tags.module';
     ExpenseModule,
     EmiModule,
     ReportModule,
+    SpendingJournalsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
