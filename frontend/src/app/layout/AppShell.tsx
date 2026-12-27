@@ -27,8 +27,8 @@ function AppShell() {
   }
 
   return (
-    <main className="h-dvh overflow-hidden bg-[#e7a083] p-3 text-zinc-950 sm:p-5 lg:p-8">
-      <div className="mx-auto flex h-[calc(100dvh-1.5rem)] w-full max-w-[1480px] overflow-hidden rounded-[30px] bg-[#fbfaf7] shadow-2xl shadow-[#a96049]/25 sm:h-[calc(100dvh-2.5rem)] lg:h-[calc(100dvh-4rem)]">
+    <main className="h-dvh overflow-hidden bg-[#e7a083] pb-[calc(4rem+env(safe-area-inset-bottom))] text-zinc-950 md:p-3 lg:p-5">
+      <div className="mx-auto flex h-full w-full max-w-[1480px] overflow-hidden md:rounded-[24px] bg-[#fbfaf7] shadow-2xl shadow-[#a96049]/25">
         <DesktopSidebar
           isLoggingOut={isLoggingOut}
           user={user}
@@ -42,7 +42,7 @@ function AppShell() {
             onLogout={handleLogout}
           />
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-7 sm:px-8 lg:px-16 lg:py-14 xl:px-20">
+          <div key={location.pathname === '/house' ? 'house' : 'daily'} className={'min-h-0 flex-1 overflow-y-auto ' + (location.pathname === '/house' ? 'house-scroll' : 'px-5 py-7 sm:px-8 lg:px-16 lg:py-14 xl:px-20')}>
             <AnimatePresence mode="wait">
               <motion.div
                 key={location.pathname}

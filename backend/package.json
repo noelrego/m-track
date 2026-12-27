@@ -16,7 +16,8 @@
     "seed:root-admin:prod": "node dist/scripts/seed-root-admin.js",
     "test": "jest",
     "test:journals": "npm run build && node test/spending-journals.integration.cjs",
-    "test:watch": "jest --watch"
+    "test:watch": "jest --watch",
+    "test:house": "npm run build && node test/house.integration.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.21",

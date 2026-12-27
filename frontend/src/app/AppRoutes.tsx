@@ -10,6 +10,7 @@ const AboutPage = lazy(() => import('../public/about/AboutPage'));
 const LoginPage = lazy(() => import('../public/login/LoginPage'));
 const AiAssistPage = lazy(() => import('./ai-assist/AiAssistPage'));
 const HomePage = lazy(() => import('./home/HomePage'));
+const HousePage = lazy(() => import('./house/HousePage'));
 const ExpensesPage = lazy(() => import('./expenses/ExpensesPage'));
 const EmisPage = lazy(() => import('./emis/EmisPage'));
 const SpendingJournalsPage = lazy(() => import('./spending-journals/SpendingJournalsPage'));
@@ -36,6 +37,7 @@ export function AppRoutes() {
             <Route element={<AppShell />}>
               <Route index element={<Navigate to="/home" replace />} />
               <Route path="/home" element={<HomePage />} />
+              <Route path="/house" element={<HousePage />} />
               <Route path="/ai-assist" element={<AiAssistPage />} />
               <Route path="/expenses" element={<ExpensesPage />} />
               <Route path="/emis" element={<EmisPage />} />

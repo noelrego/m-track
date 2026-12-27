@@ -63,6 +63,33 @@ container, even when `backend/.env` contains a cloud connection. It also sets th
 frontend API URL and backend CORS origins from `FRONTEND_PORT`/`BACKEND_PORT`.
 The production Compose file and hosted environment configuration are unchanged.
 
+## House construction
+
+Open **House** on mobile or **Projects → House construction** on desktop
+(`/house`). Each account has one private project. The API uses separate
+`house_projects`, `house_bills` and `house_receipts` collections. House costs
+stay out of daily expenses, journals and regular reports.
+
+Set the whole-project budget or start by adding a bill. Budget left subtracts
+the full value of each bill once. **Construction only** excludes **Land &
+documents**. **Whole project** includes it. The **Stages** tab saves work
+progress independently of spending.
+
+- Choose **Water supply → Borewell** for drilling. Use **Fees & services** for
+  the contractor. Split out casing pipes and pumps as materials, and wages as
+  labour. Split amounts must add up to the full bill.
+- For a ₹1,00,000 flooring marble bill with ₹5,000 paid in cash, select
+  **Part paid**. Use **Log payment** on the same bill when the remaining
+  ₹95,000 is paid. The history keeps both payments. Logging a payment only
+  records it and never transfers funds.
+- Attach a JPG, PNG or PDF up to 8 MB per receipt. Expand the optional fields
+  for a separate initial payment date, reference and payment receipt.
+
+Run the calculation and suggestion tests with `npm --prefix frontend run test:house`.
+With development containers running, use `docker compose exec backend npm run test:house`
+for the authenticated API tests. They use a disposable, uniquely named local
+MongoDB database and remove it after the run.
+
 ## Spending Journals
 
 Spending journals group expenses for a trip, occasion, or visit across any dates.

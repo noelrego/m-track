@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { LogOut, Menu, WalletCards, X } from 'lucide-react';
+import { Ellipsis, LogOut, Menu, WalletCards, X } from 'lucide-react';
 import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import type { LoginUser } from '../../common';
@@ -21,7 +21,7 @@ export function MobileTopBar({ isLoggingOut, onLogout, user }: MobileTopBarProps
 
   return (
     <>
-      <header className="flex items-center justify-between border-b border-zinc-200/80 px-4 py-4 md:hidden">
+      <header className="flex items-center justify-between border-b border-zinc-200/80 px-4 py-2 md:hidden">
         <div className="flex items-center gap-2">
           <div className="grid size-9 place-items-center rounded-md bg-[#f36f4e] text-white">
             <WalletCards size={19} />
@@ -34,7 +34,7 @@ export function MobileTopBar({ isLoggingOut, onLogout, user }: MobileTopBarProps
             <div className="grid size-8 place-items-center rounded-full bg-[#efa482] text-xs font-bold text-white">
               {getInitials(user)}
             </div>
-            <p className="max-w-[90px] truncate text-xs font-semibold text-zinc-700">
+            <p className="hidden max-w-[90px] truncate text-xs font-semibold text-zinc-700 min-[410px]:block">
               {displayName}
             </p>
           </div>
@@ -48,6 +48,18 @@ export function MobileTopBar({ isLoggingOut, onLogout, user }: MobileTopBarProps
           </button>
         </div>
       </header>
+      <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-stone-200 bg-[#fffcfa]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
+        {['/home', '/expenses', '/house'].map(path => {
+          const item = items.find(i => i.path === path);
+          return item && <NavLink key={path} to={path} className={({isActive}) =>
+            'flex h-16 flex-col items-center justify-center gap-1 text-xs font-semibold '+(isActive ? 'text-[#c63d1e]' : 'text-zinc-800')}>
+            <item.icon size={21}/>{path === '/house' ? 'House' : item.label}
+          </NavLink>;
+        })}
+        <button type="button" className="flex h-16 flex-col items-center justify-center gap-1" onClick={() => setIsOpen(true)}>
+          <Ellipsis size={21}/><span className="text-xs font-semibold">More</span>
+        </button>
+      </nav>
 
       <AnimatePresence>
         {isOpen ? (
@@ -62,7 +74,7 @@ export function MobileTopBar({ isLoggingOut, onLogout, user }: MobileTopBarProps
               aria-label="Close navigation backdrop"
             />
             <motion.aside
-              className="fixed inset-y-0 right-0 z-50 flex w-[70vw] min-w-[270px] max-w-[340px] flex-col bg-[#eee5dc] px-6 py-6 shadow-2xl shadow-zinc-950/30 md:hidden"
+              className="fixed inset-y-0 right-0 z-50 flex w-[70vw] min-w-[270px] max-w-[340px] flex-col overflow-y-auto bg-[#eee5dc] px-6 py-6 shadow-2xl shadow-zinc-950/30 md:hidden"
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}

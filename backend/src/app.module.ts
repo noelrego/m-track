@@ -10,6 +10,7 @@ import { CategoriesModule } from './categories/categories.module';
 import { LoggerModule } from './common';
 import { ExpenseModule } from './expense/expense.module';
 import { EmiModule } from './emi/emi.module';
+import { HouseModule } from './house/house.module';
 import { ReportModule } from './report/report.module';
 import { TagsModule } from './tags/tags.module';
 import { SpendingJournalsModule } from './spending-journals/spending-journals.module';
@@ -35,6 +36,7 @@ import { SpendingJournalsModule } from './spending-journals/spending-journals.mo
     ExpenseModule,
     EmiModule,
     ReportModule,
+    HouseModule,
     SpendingJournalsModule,
   ],
   controllers: [AppController],

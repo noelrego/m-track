@@ -4,6 +4,7 @@ import {
   BookOpen,
   FolderKanban,
   Home,
+  House,
   Landmark,
   ReceiptText,
   Sparkles,
@@ -24,6 +25,12 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     icon: Home,
     label: 'Home',
     path: '/home',
+    roles: [UserRole.Admin, UserRole.User],
+  },
+  {
+    icon: House,
+    label: 'House construction',
+    path: '/house',
     roles: [UserRole.Admin, UserRole.User],
   },
   {
