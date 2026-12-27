@@ -43,6 +43,7 @@ export const billSchema = new Schema(
     vendor: { type: String, trim: true },
     dueDate: String,
     notes: String,
+    revision: Number,
     allocations: [allocation],
     payments: [payment],
   },
@@ -54,6 +55,7 @@ billSchema.index({ owner: 1, date: -1, _id: -1 });
 export const receiptSchema = new Schema(
   {
     owner: { type: String, required: true },
+    pendingRemoval: { type: Boolean, index: true, sparse: true },
     mime: { type: String, required: true },
     data: { type: Buffer, required: true },
   },

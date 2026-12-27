@@ -1,9 +1,9 @@
-import { Download, FileText } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ChevronRight, Download, FileText } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { fetchReceipt } from './api';
 import { AreaArt } from './Artwork';
 import { Disclosure, Sheet } from './Controls';
-import { costs, due, label, money, paid, shortDate, status, today, totals, type Bill } from './model';
+import { costs, due, label, money, shortDate, status, today, totals, type Bill } from './model';
 
 export type LedgerActions = { openBill: (bill: Bill) => void; log: (bill: Bill) => void };
 export function BillList({
@@ -30,6 +30,9 @@ export function BillList({
               <AreaArt area={area} />
               <span>
                 <b>{b.description}</b>
+                <span className="details-hint">
+                  Bill details <ChevronRight size={14} aria-hidden="true" />
+                </span>
                 <small>
                   {outstanding
                     ? money(due(b)) + ' due'
@@ -175,7 +178,15 @@ export function Receipts({ bills, show }: { bills: Bill[]; show: (id: string) =>
   );
 }
 
-export function ReceiptView({ id, close }: { id: string; close: () => void }) {
+export function ReceiptView({
+  id,
+  close,
+  children,
+}: {
+  id: string;
+  close: () => void;
+  children: ReactNode;
+}) {
   const [file, setFile] = useState<{ url: string; ext: string }>();
   const [error, setError] = useState('');
   useEffect(() => {
@@ -197,6 +208,7 @@ export function ReceiptView({ id, close }: { id: string; close: () => void }) {
   }, [id]);
   return (
     <Sheet title="Receipt" close={close} error={error}>
+      {children}
       {file ? (
         <>
           <a className="link" href={file.url} download={'receipt.' + file.ext}>
@@ -212,73 +224,6 @@ export function ReceiptView({ id, close }: { id: string; close: () => void }) {
       ) : (
         !error && 'Loading…'
       )}
-    </Sheet>
-  );
-}
-
-export function Detail({
-  bill: b,
-  close,
-  log,
-  show,
-}: {
-  bill: Bill;
-  close: () => void;
-  log: () => void;
-  show: (id: string) => void;
-}) {
-  return (
-    <Sheet title="Bill details" close={close} action={due(b) ? 'Log payment' : undefined} submit={log}>
-      <div>
-        <h2>{b.description}</h2>
-        <small>{[b.vendor, shortDate(b.date), b.reference].filter(Boolean).join(' · ')}</small>
-      </div>
-      <div className="subcard stack">
-        <div className="spread">
-          Bill total <strong>{money(b.totalPaise)}</strong>
-        </div>
-        <div className="spread">
-          Paid so far <b>{money(paid(b))}</b>
-        </div>
-        <div className="balance spread">
-          {due(b) ? 'Balance due' : 'Paid in full'} <strong>{money(due(b))}</strong>
-        </div>
-        {!!due(b) && b.dueDate && <small>Due by {shortDate(b.dueDate)}</small>}
-        {b.receipt && (
-          <button type="button" className="link" onClick={() => show(b.receipt!)}>
-            View bill receipt
-          </button>
-        )}
-      </div>
-      {b.allocations.map((a, i) => (
-        <div className="spread" key={i}>
-          <AreaArt area={a.area} />
-          <span className="grow">
-            {label(a)}
-            <small>{costs[a.type]}</small>
-          </span>
-          <b>{money(a.amountPaise)}</b>
-        </div>
-      ))}
-      {b.notes && <p className="whitespace-pre-wrap">{b.notes}</p>}
-      <h3>Payment history</h3>
-      {!b.payments.length && <small>No payments recorded.</small>}
-      {[...b.payments]
-        .sort((a, b) => b.date.localeCompare(a.date))
-        .map((p) => (
-          <div className="spread" key={p.requestId}>
-            <span>
-              {p.method} · {shortDate(p.date)}
-              <small>{p.reference}</small>
-              {p.receipt && (
-                <button type="button" className="link" onClick={() => show(p.receipt!)}>
-                  View payment receipt
-                </button>
-              )}
-            </span>
-            <b>{money(p.amountPaise)}</b>
-          </div>
-        ))}
     </Sheet>
   );
 }

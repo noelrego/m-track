@@ -31,6 +31,7 @@ type Entry = { requestId: string; date: string; reference?: string; receipt?: st
 export type Payment = Entry & { method: string; amountPaise: number };
 export type Bill = Entry & {
   _id: string;
+  revision?: number;
   description: string;
   totalPaise: number;
   allocations: Allocation[];
@@ -40,7 +41,7 @@ export type Bill = Entry & {
   dueDate?: string;
 };
 export type Project = { budgetPaise?: number; stage?: Area; progress?: Partial<Record<Area, number>> };
-export type Overview = { project: Project; bills: Bill[] };
+export type Overview = { cleanupPending?: boolean; project: Project; bills: Bill[] };
 
 const suggestions: [RegExp, Area, number, Cost?][] = [
   [/bore[\s-]*well|casing pipe|submersible|water pump/i, 'water', 1, 'fees'],

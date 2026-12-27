@@ -2,8 +2,9 @@ import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { loadHouse } from './api';
 import { BudgetEditor, Dashboard, StageEditor, Stages } from './Dashboard';
-import { AddBill, LogPayment } from './Entry';
-import { Detail, Expenses, Receipts, ReceiptView, Vendors } from './Ledger';
+import { BillEditor, LogPayment } from './Entry';
+import { BillDetails } from './BillDetails';
+import { Expenses, Receipts, Vendors } from './Ledger';
 import type { Area, Bill, Overview } from './model';
 import './house.css';
 
@@ -12,8 +13,7 @@ type Tab = (typeof tabs)[number];
 type Modal =
   | { kind: 'add' | 'budget' }
   | { kind: 'stage'; area: Area }
-  | { kind: 'detail' | 'log'; id: string }
-  | { kind: 'receipt'; id: string; back?: string };
+  | { kind: 'detail' | 'log'; id: string; receipt?: string };
 
 export default function HousePage() {
   const [tab, setTab] = useState<Tab>('Overview');
@@ -31,7 +31,7 @@ export default function HousePage() {
       .then((result) => {
         if (controller.signal.aborted) return;
         setData(result);
-        setFailure('');
+        setFailure(result.cleanupPending ? 'Some receipt files still need cleanup.' : '');
         if (pendingDetail) setModal({ kind: 'detail', id: pendingDetail });
       })
       .catch(() => {
@@ -55,13 +55,14 @@ export default function HousePage() {
   };
   const edit = (area: Area) => setModal({ kind: 'stage', area });
   const close = () => setModal(undefined);
-  function saved(id?: string) {
+  function saved(id?: string, message?: string) {
     close();
     setPendingDetail(id);
-    setNotice(id ? 'Payment recorded' : modal?.kind === 'add' ? 'Expense saved' : 'Project updated');
+    setNotice(message ?? (modal?.kind === 'add' ? 'Expense saved' : 'Project updated'));
     setVersion((n) => n + 1);
   }
   const bill = data?.bills.find((b) => modal && 'id' in modal && b._id === modal.id);
+  const vendors = [...new Set(data?.bills.flatMap((b) => (b.vendor ? [b.vendor] : [])))];
   return (
     <div className="house house-page" ref={root}>
       <header className="spread">
@@ -112,33 +113,26 @@ export default function HousePage() {
           {tab === 'Stages' && <Stages project={data.project} edit={edit} />}
           {tab === 'Vendors' && <Vendors bills={data.bills} {...actions} />}
           {tab === 'Receipts' && (
-            <Receipts bills={data.bills} show={(id) => setModal({ kind: 'receipt', id })} />
+            <Receipts
+              bills={data.bills}
+              show={(receipt) => {
+                const target = data.bills.find(
+                  (b) => b.receipt === receipt || b.payments.some((p) => p.receipt === receipt),
+                );
+                if (target) setModal({ kind: 'detail', id: target._id, receipt });
+              }}
+            />
           )}
           {modal?.kind === 'budget' && <BudgetEditor project={data.project} {...{ saved, close }} />}
           {modal?.kind === 'stage' && (
             <StageEditor project={data.project} initial={modal.area} {...{ saved, close }} />
           )}
           {modal?.kind === 'add' && (
-            <AddBill
-              stage={data.project.stage}
-              vendors={[...new Set(data.bills.flatMap((b) => (b.vendor ? [b.vendor] : [])))]}
-              {...{ saved, close }}
-            />
+            <BillEditor stage={data.project.stage} vendors={vendors} {...{ saved, close }} />
           )}
           {modal?.kind === 'log' && bill && <LogPayment bill={bill} {...{ saved, close }} />}
           {modal?.kind === 'detail' && bill && (
-            <Detail
-              bill={bill}
-              close={close}
-              log={() => actions.log(bill)}
-              show={(id) => setModal({ kind: 'receipt', id, back: bill._id })}
-            />
-          )}
-          {modal?.kind === 'receipt' && (
-            <ReceiptView
-              id={modal.id}
-              close={() => setModal(modal.back ? { kind: 'detail', id: modal.back } : undefined)}
-            />
+            <BillDetails {...{ bill, close, saved, vendors }} initialReceipt={modal.receipt} />
           )}
         </>
       )}

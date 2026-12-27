@@ -8,15 +8,17 @@ import {
   label,
   money,
   parseAmount,
+  paid,
+  type Payment,
   suggest,
   today,
   type Area,
   type Bill,
   type Category,
 } from './model';
-import { saveHouse } from './api';
+import { changeBill, saveHouse, StaleBillError } from './api';
 
-export type Actions = { close: () => void; saved: (id?: string) => void };
+export type Actions = { close: () => void; saved: (id?: string, message?: string) => void };
 type Line = Category & { amount: string };
 
 // Local network previews on phones may lack the secure-context randomUUID API.
@@ -33,6 +35,7 @@ function requestIdForForm() {
 export function useSubmit() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [stale, setStale] = useState(false);
   async function run(task: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
@@ -40,18 +43,19 @@ export function useSubmit() {
     try {
       await task();
     } catch (e) {
+      setStale(e instanceof StaleBillError);
       setError(e instanceof Error ? e.message : 'Unable to save. Try again.');
     } finally {
       setBusy(false);
     }
   }
-  return { busy, error, run };
+  return { busy, stale, error, run };
 }
-function usePayment() {
-  const [method, setMethod] = useState('Cash');
-  const [date, setDate] = useState(today);
+function usePayment(original?: Payment) {
+  const [method, setMethod] = useState(original?.method ?? 'Cash');
+  const [date, setDate] = useState(() => original?.date ?? today());
   const [file, setFile] = useState<File>();
-  const [reference, setReference] = useState('');
+  const [reference, setReference] = useState(original?.reference ?? '');
   const [requestId] = useState(requestIdForForm);
   const payment = (amountPaise: number) => ({
     amountPaise,
@@ -61,7 +65,7 @@ function usePayment() {
     requestId,
   });
   const fields = <PaymentFields {...{ method, setMethod }} />;
-  const receipt = <DateReceipt {...{ date, setDate, file, setFile }} />;
+  const receipt = (payment = false) => <DateReceipt {...{ date, setDate, file, setFile, payment }} />;
   const ref = (
     <label>
       Payment reference
@@ -73,35 +77,86 @@ function usePayment() {
       />
     </label>
   );
-  return { file, date, payment, fields, receipt, ref };
+  return { file, date, setDate, payment, fields, receipt, ref };
 }
 
-export function LogPayment({ bill, close, saved }: Actions & { bill: Bill }) {
-  const [amount, setAmount] = useState(String(due(bill) / 100));
-  const p = usePayment();
+function EditDate({
+  value,
+  change,
+  label,
+}: {
+  value: string;
+  change: (value: string) => void;
+  label: string;
+}) {
+  return (
+    <label>
+      {label}
+      <input required type="date" value={value} onChange={(e) => change(e.target.value)} />
+    </label>
+  );
+}
+
+export function LogPayment({
+  bill,
+  original,
+  close,
+  saved,
+}: Actions & { bill: Bill; original?: Payment }) {
+  const maximum = due(bill) + (original?.amountPaise ?? 0);
+  const [amount, setAmount] = useState(String((original?.amountPaise ?? maximum) / 100));
+  const p = usePayment(original);
   const { run, ...state } = useSubmit();
-  const left = due(bill) - parseAmount(amount);
+  const left = maximum - parseAmount(amount);
   function submit() {
     run(async () => {
       if (!parseAmount(amount) || left < 0)
-        throw new Error('Enter a positive amount up to ' + money(due(bill)) + '.');
-      await saveHouse('bills/' + bill._id + '/payments', p.payment(parseAmount(amount)), p.file);
-      saved(bill._id);
+        throw new Error('Enter a positive amount up to ' + money(maximum) + '.');
+      const path = bill._id + '/payments';
+      const { requestId, ...fields } = p.payment(parseAmount(amount));
+      const data = { ...fields, revision: bill.revision ?? 0 };
+      if (original) await changeBill(path + '/' + original.requestId, 'PUT', data);
+      else await saveHouse('bills/' + path, { ...data, requestId }, p.file);
+      saved(bill._id, original ? 'Payment updated' : 'Payment recorded');
     });
   }
   return (
-    <Sheet title="Log payment" action="Save payment" {...{ close, submit, ...state }}>
+    <Sheet
+      title={original ? 'Edit payment' : 'Log payment'}
+      action={original ? 'Save changes' : 'Save payment'}
+      {...{ close, submit, ...state }}
+    >
       <div>
         <h3>{bill.description}</h3>
         <small>
-          {money(due(bill))} due · Only record money you’ve already paid. No money will be sent.
+          {original
+            ? 'Other payments stay unchanged. Manage receipts in bill details.'
+            : money(due(bill)) + ' due · Only record money you’ve already paid. No money will be sent.'}
         </small>
+      </div>
+      <div className="segment pay-choice">
+        <button
+          type="button"
+          aria-pressed={left === 0}
+          onClick={() => setAmount(String(maximum / 100))}
+        >
+          Paid in full
+        </button>
+        <button
+          type="button"
+          aria-pressed={left > 0}
+          onClick={() => {
+            if (left <= 0) setAmount('');
+          }}
+        >
+          Part paid
+        </button>
       </div>
       <Amount label="Amount paid" value={amount} change={setAmount} />
       {p.fields}
-      {p.receipt}
+      {original ? <EditDate value={p.date} change={p.setDate} label="Payment date" /> : p.receipt(true)}
       {p.ref}
-      <div className="balance spread">
+      <div className="balance spread" aria-live="polite">
         Balance after payment <strong>{left < 0 ? 'Too much' : money(left)}</strong>
       </div>
     </Sheet>
@@ -126,29 +181,43 @@ const electricity: [string, string, Category][] = [
   ],
 ];
 const modes = ['Paid in full', 'Part paid', 'Unpaid'] as const;
-export function AddBill({
+export function BillEditor({
+  bill,
   stage,
   vendors,
   close,
   saved,
-}: Actions & { stage?: Area; vendors: string[] }) {
-  const [description, setDescription] = useState('');
-  const [total, setTotal] = useState('');
+}: Actions & { bill?: Bill; stage?: Area; vendors: string[] }) {
+  const [description, setDescription] = useState(bill?.description ?? '');
+  const [date, setDate] = useState(bill?.date ?? today());
+  const [total, setTotal] = useState(bill ? String(bill.totalPaise / 100) : '');
   const [part, setPart] = useState('');
   const [mode, setMode] = useState<(typeof modes)[number]>('Paid in full');
-  const [vendor, setVendor] = useState('');
-  const [dueDate, setDueDate] = useState('');
-  const [notes, setNotes] = useState('');
-  const [reference, setReference] = useState('');
-  const [lines, setLines] = useState<Line[]>([]);
+  const [vendor, setVendor] = useState(bill?.vendor ?? '');
+  const [dueDate, setDueDate] = useState(bill?.dueDate ?? '');
+  const [notes, setNotes] = useState(bill?.notes ?? '');
+  const [reference, setReference] = useState(bill?.reference ?? '');
+  const [lines, setLines] = useState<Line[]>(
+    () =>
+      bill?.allocations.map(({ amountPaise, ...category }) => ({
+        ...category,
+        amount: String(amountPaise / 100),
+      })) ?? [],
+  );
   const [paymentDate, setPaymentDate] = useState<string>();
   const [proof, setProof] = useState<File>();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(!!bill);
   const [requestId] = useState(requestIdForForm);
   const p = usePayment();
   const { run, ...state } = useSubmit();
   const totalPaise = parseAmount(total);
-  const amount = mode === 'Paid in full' ? totalPaise : mode === 'Part paid' ? parseAmount(part) : 0;
+  const amount = bill
+    ? paid(bill)
+    : mode === 'Paid in full'
+      ? totalPaise
+      : mode === 'Part paid'
+        ? parseAmount(part)
+        : 0;
   const rows = lines.length ? lines : [{ ...suggest(description, stage), amount: '' }];
   const first = rows[0];
   const split = rows.length > 1;
@@ -177,20 +246,30 @@ export function AddBill({
       if (!totalPaise) throw new Error('Enter a positive bill total with up to two decimal places.');
       if (remaining || allocations.some((a) => !a.amountPaise))
         throw new Error('Enter positive split amounts that add up to the bill total.');
+      const fields = {
+        description: description.trim(),
+        totalPaise,
+        allocations,
+        date: bill ? date : p.date,
+        vendor: vendor.trim(),
+        reference: reference.trim(),
+        notes: notes.trim(),
+        dueDate: dueDate || undefined,
+      };
+      if (bill) {
+        if (amount > totalPaise)
+          throw new Error('Total is below payments already recorded. Correct the payments first.');
+        await changeBill(bill._id, 'PUT', { ...fields, revision: bill.revision ?? 0 });
+        saved(bill._id, 'Bill updated');
+        return;
+      }
       if (mode === 'Part paid' && (!amount || amount >= totalPaise))
         throw new Error('Part payment must be above zero and below the bill total.');
       await saveHouse(
         'bills',
         {
+          ...fields,
           requestId,
-          description: description.trim(),
-          totalPaise,
-          allocations,
-          date: p.date,
-          vendor: vendor.trim(),
-          reference: reference.trim(),
-          notes: notes.trim(),
-          dueDate: dueDate || undefined,
           payment: amount ? { ...p.payment(amount), date: paymentDate ?? p.date } : undefined,
         },
         p.file,
@@ -200,7 +279,11 @@ export function AddBill({
     });
   }
   return (
-    <Sheet title="Add expense" action="Save expense" {...{ close, submit, ...state }}>
+    <Sheet
+      title={bill ? 'Edit bill' : 'Add expense'}
+      action={bill ? 'Save changes' : 'Save expense'}
+      {...{ close, submit, ...state }}
+    >
       <label>
         What did you buy?
         <input
@@ -302,14 +385,16 @@ export function AddBill({
       </div>
       <div className="subcard stack compact">
         <Amount label="Bill total" value={total} change={setTotal} />
-        <div className="segment">
-          {modes.map((m) => (
-            <button type="button" key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
-              {m}
-            </button>
-          ))}
-        </div>
-        {mode === 'Part paid' ? (
+        {!bill && (
+          <div className="segment">
+            {modes.map((m) => (
+              <button type="button" key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
+                {m}
+              </button>
+            ))}
+          </div>
+        )}
+        {!bill && mode === 'Part paid' ? (
           <Amount label="Paid so far" value={part} change={setPart} />
         ) : (
           <div className="spread">
@@ -320,10 +405,14 @@ export function AddBill({
         <div className="balance spread" aria-live="polite">
           Balance due <strong>{amount > totalPaise ? 'Too much' : money(totalPaise - amount)}</strong>
         </div>
-        {mode !== 'Unpaid' && p.fields}
+        {bill ? (
+          <small>Payments and receipts stay unchanged. Manage them in bill details.</small>
+        ) : (
+          mode !== 'Unpaid' && p.fields
+        )}
       </div>
-      {p.receipt}
-      <Disclosure title="Vendor, due date, references & notes">
+      {bill ? <EditDate value={date} change={setDate} label="Bill date" /> : p.receipt()}
+      <Disclosure initiallyOpen={!!bill} title="Vendor, due date, references & notes">
         <label>
           Vendor
           <input
@@ -346,7 +435,7 @@ export function AddBill({
           Bill reference
           <input value={reference} maxLength={120} onChange={(e) => setReference(e.target.value)} />
         </label>
-        {mode !== 'Unpaid' && (
+        {!bill && mode !== 'Unpaid' && (
           <>
             {p.ref}
             <DateReceipt

@@ -157,6 +157,9 @@ async function main() {
     );
     assert.deepEqual(results.map((r) => r.status).sort(), [201, 400]);
     assert.equal((await read()).bills.find((b) => b._id === other).payments.length, 1);
+    await require('./house-changes.cjs')({
+      connection, read, call, user, admin, adminToken, grants, cash, upi, marble, pdf,
+    });
     assert.equal(await expenses.countDocuments(), 0);
     assert.equal(await categories.countDocuments(), 0);
     const trend = (await call('get', '/report/current-year/monthly-expenses?months=5').expect(200))

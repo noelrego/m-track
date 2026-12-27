@@ -3,6 +3,7 @@ import {
   Body,
   CallHandler,
   Controller,
+  Delete,
   ExecutionContext,
   Get,
   Header,
@@ -11,6 +12,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Req,
   StreamableFile,
   UploadedFile,
@@ -20,7 +22,16 @@ import {
 import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiForbiddenResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedRequest, RequireFeature } from '../common';
-import { BillDto, BudgetDto, PaymentDto, StageDto } from './house.dto';
+import {
+  AddPaymentDto,
+  BillDto,
+  BudgetDto,
+  EditBillDto,
+  EditPaymentDto,
+  ReceiptTargetDto,
+  RevisionDto,
+  StageDto,
+} from './house.dto';
 import { HouseService, Upload } from './house.service';
 
 // Multipart submissions carry the same validated JSON as submissions without files.
@@ -86,10 +97,66 @@ export class HouseController {
   pay(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
-    @Body() dto: PaymentDto,
+    @Body() dto: AddPaymentDto,
     @UploadedFile() file?: Upload,
   ) {
     return this.house.pay(req.user!.sub, id, dto, file);
+  }
+
+  @Put('bills/:id')
+  editBill(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: EditBillDto) {
+    return this.house.editBill(req.user!.sub, id, dto);
+  }
+
+  @Delete('bills/:id')
+  deleteBill(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: RevisionDto) {
+    return this.house.deleteBill(req.user!.sub, id, dto.revision);
+  }
+
+  @Put('bills/:id/payments/:paymentId')
+  editPayment(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Param('paymentId') paymentId: string,
+    @Body() dto: EditPaymentDto,
+  ) {
+    return this.house.editPayment(req.user!.sub, id, paymentId, dto);
+  }
+
+  @Delete('bills/:id/payments/:paymentId')
+  deletePayment(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Param('paymentId') paymentId: string,
+    @Body() dto: RevisionDto,
+  ) {
+    return this.house.removePayments(req.user!.sub, id, dto.revision, paymentId);
+  }
+
+  @Delete('bills/:id/payments')
+  clearPayments(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: RevisionDto) {
+    return this.house.removePayments(req.user!.sub, id, dto.revision);
+  }
+
+  @Put('bills/:id/receipt')
+  @UseInterceptors(FileInterceptor('receipt', { limits: { ...limits, files: 1 } }), ReadMultipart)
+  putReceipt(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() dto: ReceiptTargetDto,
+    @UploadedFile() file?: Upload,
+  ) {
+    if (!file) throw new BadRequestException('Select a receipt.');
+    return this.house.changeReceipt(req.user!.sub, id, dto, file);
+  }
+
+  @Delete('bills/:id/receipt')
+  removeReceipt(
+    @Req() req: AuthenticatedRequest,
+    @Param('id') id: string,
+    @Body() dto: ReceiptTargetDto,
+  ) {
+    return this.house.changeReceipt(req.user!.sub, id, dto);
   }
 
   @Get('receipts/:id')

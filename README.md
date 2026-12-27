@@ -107,6 +107,27 @@ progress independently of spending.
 - Attach a JPG, PNG or PDF up to 8 MB per receipt. Expand the optional fields
   for a separate initial payment date, reference and payment receipt.
 
+Open **Bill details** from **Bills to pay**, **Expenses** (including **Paid**)
+or **Vendors**. Use **Edit bill** to correct the amount, dates, work area,
+subcategory, cost type or splits. The total cannot be less than recorded
+payments. Correct individual entries in **Payment history** first if necessary.
+**Log payment → Paid in full** records the remaining balance. **Clear all
+payments** returns just this bill to unpaid after confirmation.
+
+Under **Bill receipt** or **Payment receipt**, choose **View**, **Replace** or
+**Remove**. The **Receipts** tab also offers these controls. Removing a receipt
+keeps its parent record. Deleting a payment deletes its receipt. Deleting a
+bill deletes all its payments and their attachments. Review the confirmation
+before proceeding. These actions permanently remove unreferenced files from
+MongoDB's active receipt collection.
+
+Each change checks the owner's bill revision. Existing bills start at revision
+zero without a migration. If someone else changes the bill, reload and review
+it before saving again. The API marks the specific old files for cleanup,
+changes the bill atomically, then checks for remaining links before deleting
+the binaries. If cleanup is interrupted, loading the same owner's House project
+retries marked files. Linked receipts are retained even if a write fails.
+
 Run the calculation and suggestion tests with `npm --prefix frontend run test:house`.
 With development containers running, use `docker compose exec backend npm run test:house`
 for the authenticated API tests. They use a disposable, uniquely named local

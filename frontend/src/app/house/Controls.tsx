@@ -22,6 +22,7 @@ export function Sheet({
   submit,
   action,
   busy,
+  stale,
   error,
 }: {
   title: string;
@@ -30,6 +31,7 @@ export function Sheet({
   submit?: () => void;
   action?: string;
   busy?: boolean;
+  stale?: boolean;
   error?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -51,7 +53,7 @@ export function Sheet({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!busy) submit?.();
+          if (!busy && !stale) submit?.();
         }}
       >
         <header className="spread">
@@ -67,10 +69,16 @@ export function Sheet({
         {(error || action) && (
           <footer>
             {error && <p role="alert">{error}</p>}
-            {action && (
-              <button className="primary" type="submit" disabled={busy}>
-                {busy ? 'Saving…' : action}
+            {stale ? (
+              <button className="primary" type="button" onClick={() => window.location.reload()}>
+                Reload project
               </button>
+            ) : (
+              action && (
+                <button className="primary" type="submit" disabled={busy}>
+                  {busy ? 'Saving…' : action}
+                </button>
+              )
             )}
           </footer>
         )}
@@ -133,9 +141,12 @@ export function CategoryFields({
           <AreaSelect value={c.area} onChange={(area) => update({ ...c, area, detail: '' })} />
         </label>
         <label>
-          Work detail
+          Subcategory
           <select value={c.detail ?? ''} onChange={(e) => update({ ...c, detail: e.target.value })}>
             <option value="">General</option>
+            {c.detail && !areas[c.area].includes(c.detail) && (
+              <option value={c.detail}>{c.detail}</option>
+            )}
             {areas[c.area].slice(1).map((item) => (
               <option key={item}>{item}</option>
             ))}
@@ -227,13 +238,15 @@ export function Disclosure({
   title,
   children,
   area,
+  initiallyOpen,
 }: {
   title: string;
   children: ReactNode;
   area?: Area;
+  initiallyOpen?: boolean;
 }) {
   return (
-    <details>
+    <details open={initiallyOpen}>
       <summary>
         {area && <AreaArt area={area} />}
         <span>{title}</span>

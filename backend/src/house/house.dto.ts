@@ -54,17 +54,24 @@ export class AllocationDto {
 }
 
 class DatedEntry {
-  @IsUUID('4') requestId: string;
   @Matches(/^\d{4}-\d{2}-\d{2}$/) @IsDateString({ strict: true }) date: string;
   @ValidateIf(optional) @IsString() @MaxLength(120) reference?: string;
 }
 
-export class PaymentDto extends DatedEntry {
+class PaymentFields extends DatedEntry {
   @IsInt() @Min(1) @Max(maxPaise) amountPaise: number;
   @IsIn(methods) method: string;
 }
 
-export class BillDto extends DatedEntry {
+export class PaymentDto extends PaymentFields {
+  @IsUUID('4') requestId: string;
+}
+
+export class AddPaymentDto extends PaymentDto {
+  @ValidateIf(optional) @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER) revision?: number;
+}
+
+class BillFields extends DatedEntry {
   @IsString() @Matches(/\S/) @MaxLength(150) description: string;
   @IsInt() @Min(1) @Max(maxPaise) totalPaise: number;
   @IsArray()
@@ -74,11 +81,31 @@ export class BillDto extends DatedEntry {
   @ValidateNested({ each: true })
   @Type(() => AllocationDto)
   allocations: AllocationDto[];
-  @ValidateIf(optional) @IsObject() @ValidateNested() @Type(() => PaymentDto) payment?: PaymentDto;
   @ValidateIf(optional) @IsString() @MaxLength(100) vendor?: string;
   @ValidateIf(optional) @IsString() @MaxLength(1500) notes?: string;
   @ValidateIf(optional)
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   @IsDateString({ strict: true })
   dueDate?: string;
+}
+
+export class BillDto extends BillFields {
+  @IsUUID('4') requestId: string;
+  @ValidateIf(optional) @IsObject() @ValidateNested() @Type(() => PaymentDto) payment?: PaymentDto;
+}
+
+export class EditBillDto extends BillFields {
+  @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER) revision: number;
+}
+
+export class EditPaymentDto extends PaymentFields {
+  @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER) revision: number;
+}
+
+export class RevisionDto {
+  @IsInt() @Min(0) @Max(Number.MAX_SAFE_INTEGER) revision: number;
+}
+
+export class ReceiptTargetDto extends RevisionDto {
+  @ValidateIf(optional) @IsUUID('4') paymentId?: string;
 }

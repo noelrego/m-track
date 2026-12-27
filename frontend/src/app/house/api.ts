@@ -7,7 +7,13 @@ export async function loadHouse(signal?: AbortSignal): Promise<Overview> {
   return response.json();
 }
 
-export async function saveHouse(path: string, data: object, receipt?: File, paymentReceipt?: File) {
+export async function saveHouse(
+  path: string,
+  data: object,
+  receipt?: File,
+  paymentReceipt?: File,
+  method = path.startsWith('bills') ? 'POST' : 'PATCH',
+) {
   let body: BodyInit = JSON.stringify(data);
   if (receipt || paymentReceipt) {
     if ([receipt, paymentReceipt].some((file) => file && file.size > 8388608))
@@ -19,9 +25,17 @@ export async function saveHouse(path: string, data: object, receipt?: File, paym
     body = form;
   }
   const response = await apiFetch('/house/' + path, {
-    method: path.startsWith('bills') ? 'POST' : 'PATCH',
+    method,
     body,
   });
+  if ([404, 409].includes(response.status))
+    throw new StaleBillError(
+      'This bill has changed or been deleted. Reload to see the latest records.',
+    );
+  if (response.status === 503)
+    throw new StaleBillError(
+      getApiErrorMessage(await readApiBody(response), 'Reload to check the latest records.'),
+    );
   if (!response.ok)
     throw new Error(getApiErrorMessage(await readApiBody(response), 'Could not save. Try again.'));
   return response.json();
@@ -31,4 +45,10 @@ export async function fetchReceipt(id: string) {
   const response = await apiFetch('/house/receipts/' + id);
   if (!response.ok) throw new Error('Could not load the receipt.');
   return response.blob();
+}
+
+export class StaleBillError extends Error {}
+
+export function changeBill(path: string, method: 'PUT' | 'DELETE', data: object, receipt?: File) {
+  return saveHouse('bills/' + path, data, receipt, undefined, method);
 }
