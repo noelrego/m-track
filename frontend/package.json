@@ -10,7 +10,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test:house": "node --test test/house.test.mjs",
+    "test:house": "node --test test/house.test.mjs test/receipt-storage.test.mjs",
     "test:access": "node --test test/feature-access.test.mjs"
   },
   "dependencies": {

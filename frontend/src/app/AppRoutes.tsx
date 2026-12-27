@@ -8,6 +8,7 @@ import { PublicOnlyRoute } from './routing/PublicOnlyRoute';
 import { RoleRoute } from './routing/RoleRoute';
 
 const AppShell = lazy(() => import('./layout/AppShell'));
+const MorePage = lazy(() => import('./navigation/MorePage'));
 const AboutPage = lazy(() => import('../public/about/AboutPage'));
 const LoginPage = lazy(() => import('../public/login/LoginPage'));
 const AiAssistPage = lazy(() => import('./ai-assist/AiAssistPage'));
@@ -38,13 +39,24 @@ export function AppRoutes() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AppShell />}>
               <Route index element={<Navigate to="/home" replace />} />
+              <Route path="/more" element={<MorePage />} />
               <Route path="/home" element={<HomePage />} />
-              <Route path={featureRoutes.houseConstruction.path} element={
-                <FeatureRoute feature="houseConstruction"><HousePage /></FeatureRoute>
-              } />
-              <Route path={featureRoutes.aiAssist.path} element={
-                <FeatureRoute feature="aiAssist"><AiAssistPage /></FeatureRoute>
-              } />
+              <Route
+                path={featureRoutes.houseConstruction.path}
+                element={
+                  <FeatureRoute feature="houseConstruction">
+                    <HousePage />
+                  </FeatureRoute>
+                }
+              />
+              <Route
+                path={featureRoutes.aiAssist.path}
+                element={
+                  <FeatureRoute feature="aiAssist">
+                    <AiAssistPage />
+                  </FeatureRoute>
+                }
+              />
               <Route path="/expenses" element={<ExpensesPage />} />
               <Route path="/emis" element={<EmisPage />} />
               <Route path="/spending-journals" element={<SpendingJournalsPage />} />
@@ -77,7 +89,7 @@ export function AppRoutes() {
 
 function RouteFallback() {
   return (
-    <main className="grid min-h-screen place-items-center bg-zinc-950 px-5 text-zinc-50">
+    <main className="grid min-h-screen place-items-center bg-transparent px-5 text-zinc-900">
       <p className="text-sm font-medium text-zinc-400">Loading...</p>
     </main>
   );

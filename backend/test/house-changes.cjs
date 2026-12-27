@@ -26,6 +26,16 @@ module.exports = async function checkChanges({
   const stored = (id) => receipts.findOne({ _id: new Types.ObjectId(id) });
   const gone = async (...ids) => {
     for (const id of ids) {
+      if (id.startsWith('local-')) {
+        assert.equal(
+          await bills.countDocuments({
+            owner: user.id,
+            $or: [{ receipt: id }, { 'payments.receipt': id }],
+          }),
+          0,
+        );
+        continue;
+      }
       assert.equal(await stored(id), null, 'Binary still exists after removal');
       await call('get', '/house/receipts/' + id).expect(404);
     }
@@ -81,10 +91,14 @@ module.exports = async function checkChanges({
     amountPaise: 1500000,
     reference: 'new proof',
   };
-  const replace = (payload, data = pdf, token) =>
-    call('put', attachment, undefined, token)
-      .field('payload', JSON.stringify(payload))
-      .attach('receipt', data, 'replacement.pdf');
+  const local = () => 'local-' + randomUUID().replaceAll('-', '') + '-' + 'b'.repeat(64) + '.jpg';
+  const replace = (payload, receipt = local(), token) =>
+    call('put', attachment, { ...payload, receipt }, token);
+  await call('put', attachment)
+    .field('payload', '{"revision":0}')
+    .attach('receipt', pdf, 'proof.pdf')
+    .expect(415);
+  await call('get', '/house/receipts/' + old.receipt, undefined, adminToken).expect(404);
   const checkDenied = async (token, expected) => {
     for (const [method, url, body] of [
       ['put', path, fields],
@@ -96,8 +110,8 @@ module.exports = async function checkChanges({
       ['delete', attachment, { paymentId: cash.requestId }],
     ])
       await call(method, url, { ...body, revision: 0 }, token).expect(expected);
-    await replace({ revision: 0 }, pdf, token).expect(expected);
-    await replace({ revision: 0, paymentId: upi.requestId }, pdf, token).expect(expected);
+    await replace({ revision: 0 }, local(), token).expect(expected);
+    await replace({ revision: 0, paymentId: upi.requestId }, local(), token).expect(expected);
   };
   await checkDenied(adminToken, 404);
   await grants(false);
@@ -109,7 +123,7 @@ module.exports = async function checkChanges({
   await call('put', path, { ...fields, revision: 0, receipt: other.receipt }).expect(400);
   await call('delete', attachment, { revision: 0, paymentId: randomUUID() }).expect(404);
   await call('delete', pay + '/' + randomUUID(), { revision: 0 }).expect(404);
-  await replace({ revision: 0 }, Buffer.from('invalid')).expect(400);
+  await replace({ revision: 0 }, '../invalid').expect(400);
   assert.deepEqual(await reload(), current);
 
   // A losing replacement must clean up its upload and leave the old, linked binary readable.
@@ -177,11 +191,12 @@ module.exports = async function checkChanges({
     saved.totalPaise,
   );
   assert.equal(saved.payments[1].method, 'Card');
-  const nextProof = Buffer.from('%PDF-1.4\nnew\n%%EOF');
+  const nextProof = local();
   await replace({ paymentId: cash.requestId, ...(await rev()) }, nextProof).expect(200);
   await gone(old.payments[0].receipt);
   const proofId = (await reload()).payments[0].receipt;
-  assert.deepEqual((await call('get', '/house/receipts/' + proofId).expect(200)).body, nextProof);
+  assert.equal(proofId, nextProof);
+  await call('get', '/house/receipts/' + proofId).expect(404);
   await call('delete', attachment, { paymentId: cash.requestId, ...(await rev()) }).expect(200);
   await gone(proofId);
   assert.equal((await reload()).payments.length, 2);
@@ -194,7 +209,7 @@ module.exports = async function checkChanges({
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
   assert.equal(await receipts.countDocuments(), count);
   const retained = (await reload()).receipt;
-  assert(await stored(retained));
+  assert.match(retained, /^local-/);
   await gone(before);
 
   await call('delete', last, await rev()).expect(200);
@@ -212,7 +227,7 @@ module.exports = async function checkChanges({
   await call('delete', pay, await rev()).expect(200);
   await gone(reattached);
   assert.deepEqual((await reload()).payments, []);
-  assert(await stored(retained));
+  assert.match(retained, /^local-/);
   await call('delete', path, await rev()).expect(200);
   await gone(retained);
   assert.equal(await reload(), undefined);

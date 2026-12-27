@@ -109,7 +109,7 @@ export class ReportController {
   @ApiOperation({
     summary: 'Get recent monthly expense totals by category',
     description:
-      'Returns the last 5, 8, or 12 UTC months with monthly total series for Needs, Wants, EMIs, Extra, and Invest. Rent is excluded from this category graph. Defaults to the last 5 months.',
+      'Returns monthly totals for all categories over the last 5, 8, or 12 UTC months. Defaults to the last 5 months.',
   })
   @ApiOkResponse({
     description: 'Monthly category expense trends returned successfully.',

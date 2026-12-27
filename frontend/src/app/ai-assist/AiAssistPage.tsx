@@ -8,22 +8,13 @@ import {
   Mic,
   MicOff,
   Pencil,
-  ReceiptText,
   Send,
   Sparkles,
   X,
 } from 'lucide-react';
 import { ExpenseCategoryKey } from '../../common';
-import {
-  apiFetch,
-  getApiErrorMessage,
-  readApiBody,
-} from '../../shared/api/api-client';
-import {
-  formatInr,
-  normalizeInrInput,
-  parseInrToPaise,
-} from '../../shared/utils/money';
+import { apiFetch, getApiErrorMessage, readApiBody } from '../../shared/api/api-client';
+import { formatInr, normalizeInrInput, parseInrToPaise } from '../../shared/utils/money';
 
 interface BrowserSpeechRecognitionAlternative {
   transcript: string;
@@ -104,7 +95,7 @@ const initialMessages: ChatMessage[] = [
   {
     id: 'welcome',
     role: 'assistant',
-    text: 'Tell me an expense by voice. I will prepare a draft you can review and save.',
+    text: 'Speak or type an expense. Review the draft before saving.',
   },
 ];
 
@@ -112,13 +103,12 @@ function AiAssistPage() {
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
+  const [typed, setTyped] = useState('');
   const [pendingText, setPendingText] = useState('');
   const [isEditingPendingText, setIsEditingPendingText] = useState(false);
   const [categories, setCategories] = useState<AiAssistDraftCategory[]>([]);
   const [tags, setTags] = useState<AiAssistDraftTag[]>([]);
-  const [currentDraft, setCurrentDraft] = useState<AiAssistExpenseDraft | null>(
-    null,
-  );
+  const [currentDraft, setCurrentDraft] = useState<AiAssistExpenseDraft | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [isFinalizingSpeech, setIsFinalizingSpeech] = useState(false);
   const [isSending, setIsSending] = useState(false);
@@ -266,7 +256,7 @@ function AiAssistPage() {
   }
 
   async function handleSend() {
-    const messageText = pendingText.trim();
+    const messageText = (pendingText || typed).trim();
 
     if (!messageText || isSending) {
       return;
@@ -278,6 +268,7 @@ function AiAssistPage() {
       text: messageText,
     };
 
+    if (!pendingText) setTyped('');
     setMessages((currentMessages) => [...currentMessages, userMessage]);
     setPendingText('');
     setIsEditingPendingText(false);
@@ -390,79 +381,32 @@ function AiAssistPage() {
   }
 
   return (
-    <section className="space-y-4 sm:space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase text-[#f36f4e] sm:text-sm">
-            SpendWise
-          </p>
-          <h2 className="mt-2 text-3xl font-bold leading-tight text-zinc-950 sm:mt-3 sm:text-5xl">
-            Voice AI Expense Assist
-          </h2>
-        </div>
-
-        <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-bold text-zinc-600 shadow-lg shadow-[#dfb49f]/15">
-          <Sparkles size={14} />
-          Draft mode
-        </div>
-      </div>
-
-      <p className="rounded-lg border border-[#eadfd5] bg-[#fff6ed] px-4 py-3 text-sm leading-5 text-zinc-700">
-        When you send a message, OpenRouter and its AI provider process your text,
-        current draft, local date, tags and categories. Review the draft before saving.
-        You can also enter expenses manually without sharing them with AI.
+    <section className="ai-page">
+      <header className="page-head">
+        <h1>AI Assist</h1>
+        <span className="actions muted">
+          <Sparkles size={20} color="#f45d48" /> Draft mode
+        </span>
+      </header>
+      {messages.length === initialMessages.length && <div className="ai-wave" />}
+      <p className="muted">
+        When you send a message, OpenRouter and its AI provider process your text, current draft,
+        local date, tags and categories. You can also enter expenses manually.
       </p>
-
-      {pageError ? (
-        <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+      {pageError && (
+        <p role="alert" className="danger">
           {pageError}
-        </div>
-      ) : null}
-
-      <motion.section
-        className="relative rounded-lg border border-[#bfe7e2] bg-white shadow-[0_0_42px_rgba(102,191,182,0.24)]"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: 'easeOut' }}
-      >
-        <div className="pointer-events-none absolute -inset-6 -z-10 animate-[spin_14s_linear_infinite] rounded-[2rem] bg-[conic-gradient(from_90deg,#ef4444,#22c55e,#3b82f6,#f97316,#ef4444)] opacity-90 blur-2xl" />
-        <div className="pointer-events-none absolute -inset-2 -z-10 rounded-xl bg-[linear-gradient(120deg,rgba(239,68,68,0.45),rgba(34,197,94,0.42),rgba(59,130,246,0.45),rgba(249,115,22,0.4))] blur-lg" />
-        <div className="relative flex h-[clamp(18rem,calc(100dvh-22rem),42rem)] flex-col overflow-hidden rounded-lg bg-white sm:h-[min(680px,calc(100dvh-15rem))] sm:min-h-[520px]">
-          <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[#66bfb6] to-transparent" />
-          <div className="shrink-0 border-b border-[#e0f1ee] bg-[#f5fbfa] px-4 py-3 sm:px-6 sm:py-4">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h3 className="text-lg font-bold text-zinc-950 sm:text-xl">
-                  Add expense by voice
-                </h3>
-                <p className="mt-1 text-xs text-zinc-500 sm:text-sm">
-                  Speak, review the draft, then save.
-                </p>
-              </div>
-              <div className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-[#66bfb6] shadow-lg shadow-[#66bfb6]/20 sm:size-11">
-                <Sparkles size={18} />
-              </div>
-            </div>
-          </div>
-
-          <div
-            className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 sm:space-y-4 sm:px-6 sm:py-5"
-            ref={chatEndRef}
-          >
+        </p>
+      )}
+      <motion.section>
+        <div>
+          <div className="conversation" ref={chatEndRef}>
             {messages.map((message) => (
               <div
-                className={`flex ${
-                  message.role === 'user' ? 'justify-end' : 'justify-start'
-                }`}
+                className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
                 key={message.id}
               >
-                <div
-                  className={`max-w-[min(100%,42rem)] rounded-lg px-4 py-3 ${
-                    message.role === 'user'
-                      ? 'bg-[#242424] text-white'
-                      : 'border border-[#eadfd5] bg-[#fbfaf7] text-zinc-700'
-                  }`}
-                >
+                <div className={message.role === 'user' ? 'bubble glass' : 'reply'}>
                   <p className="text-sm font-semibold leading-6">{message.text}</p>
 
                   {message.hints?.length ? (
@@ -485,9 +429,7 @@ function AiAssistPage() {
                       isSaved={savedDraftIds.includes(message.id)}
                       isSaving={savingDraftId === message.id}
                       tags={tags}
-                      onChange={(nextDraft) =>
-                        handleDraftChange(message.id, nextDraft)
-                      }
+                      onChange={(nextDraft) => handleDraftChange(message.id, nextDraft)}
                       onSave={() => handleSaveDraft(message)}
                     />
                   ) : null}
@@ -504,7 +446,7 @@ function AiAssistPage() {
             ) : null}
           </div>
 
-          <div className="shrink-0 border-t border-[#e0f1ee] bg-white px-4 py-3 sm:px-6 sm:py-4">
+          <div className="composer">
             {pendingText ? (
               <div className="flex flex-col gap-3 rounded-md border border-[#eadfd5] bg-[#fbfaf7] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                 {isEditingPendingText ? (
@@ -577,21 +519,35 @@ function AiAssistPage() {
                 </p>
               </div>
             ) : (
-              <div className="flex items-center gap-3 rounded-md border border-dashed border-[#eadfd5] bg-[#fbfaf7] px-3 py-2.5">
-                <p className="min-w-0 flex-1 text-xs font-semibold leading-5 text-zinc-500">
-                  {isRecording
-                    ? 'Listening... tap stop when you finish speaking.'
-                    : 'Tap mic and say one expense sentence.'}
-                </p>
+              <div className="search-box">
+                {isRecording ? (
+                  <p className="flex-1">Listening… Tap stop when done.</p>
+                ) : (
+                  <input
+                    aria-label="Expense message"
+                    maxLength={500}
+                    placeholder={
+                      currentDraft ? 'Speak or type a correction' : 'Speak or type an expense'
+                    }
+                    value={typed}
+                    onChange={(e) => setTyped(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) void handleSend();
+                    }}
+                  />
+                )}
+                {typed.trim() && !isRecording && (
+                  <button type="button" className="round" aria-label="Send" onClick={handleSend}>
+                    <Send size={18} />
+                  </button>
+                )}
                 <button
-                  aria-label={
-                    isRecording ? 'Stop voice capture' : 'Start voice capture'
-                  }
+                  aria-label={isRecording ? 'Stop voice capture' : 'Start voice capture'}
                   aria-pressed={isRecording}
                   className={`relative grid size-11 shrink-0 place-items-center rounded-full text-white shadow-xl transition ${
                     isRecording
                       ? 'animate-pulse bg-[#f36f4e] shadow-[#f36f4e]/40'
-                      : 'bg-[#242424] shadow-zinc-950/20 hover:bg-zinc-800'
+                      : 'bg-[#f55742] shadow-red-200/30 hover:bg-red-500'
                   }`}
                   onClick={handleMicClick}
                   type="button"
@@ -634,56 +590,30 @@ function ExpenseDraftCard({
   const isLocked = isSaved || isSaving;
 
   return (
-    <div className="mt-4 rounded-lg border border-[#bfe7e2] bg-white p-4 text-zinc-950 shadow-[0_0_28px_rgba(102,191,182,0.22)]">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase text-[#287d74]">
-            <ReceiptText size={14} />
-            Expense draft
-          </p>
-          <EditableAmountField
-            disabled={isLocked}
-            draft={draft}
-            onChange={onChange}
-          />
-        </div>
-
-        <button
-          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-[#66bfb6] px-3 text-xs font-bold text-white transition hover:bg-[#55aaa2] disabled:cursor-not-allowed disabled:opacity-70"
-          disabled={isSaving || isSaved}
-          onClick={onSave}
-          type="button"
-        >
-          {isSaving ? (
-            <Loader2 className="animate-spin" size={14} />
-          ) : (
-            <Check size={14} />
-          )}
-          {isSaved ? 'Saved' : 'Save'}
-        </button>
-      </div>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
+    <div className="draft">
+      <h2>Expense draft</h2>
+      <EditableAmountField disabled={isLocked} draft={draft} onChange={onChange} />
+      <div className="draft-fields">
         <EditableCategoryField
           categories={categories}
           disabled={isLocked}
           draft={draft}
           onChange={onChange}
         />
-        <EditableDateField
-          disabled={isLocked}
-          draft={draft}
-          onChange={onChange}
-        />
-        <EditableTagsField
-          disabled={isLocked}
-          draft={draft}
-          onChange={onChange}
-          tags={tags}
-        />
+        <EditableDateField disabled={isLocked} draft={draft} onChange={onChange} />
+        <EditableTagsField disabled={isLocked} draft={draft} onChange={onChange} tags={tags} />
       </div>
 
       <EditableNoteField disabled={isLocked} draft={draft} onChange={onChange} />
+      <button
+        className="primary-btn w-full mt-4"
+        disabled={isSaving || isSaved}
+        onClick={onSave}
+        type="button"
+      >
+        {isSaving ? <Loader2 className="animate-spin" size={14} /> : <Check size={14} />}
+        {isSaved ? 'Saved' : 'Save expense'}
+      </button>
     </div>
   );
 }
@@ -698,9 +628,7 @@ function EditableAmountField({
   onChange: (draft: AiAssistExpenseDraft) => void;
 }) {
   const [isEditing, setIsEditing] = useState(false);
-  const [amountInput, setAmountInput] = useState(() =>
-    formatAmountInput(draft.amountPaise),
-  );
+  const [amountInput, setAmountInput] = useState(() => formatAmountInput(draft.amountPaise));
 
   useEffect(() => {
     if (!isEditing) {
@@ -724,7 +652,7 @@ function EditableAmountField({
   if (isEditing && !disabled) {
     return (
       <div className="mt-2 flex items-center gap-2 rounded-md border border-[#66bfb6]/45 bg-[#f5fbfa] px-2.5 py-1.5">
-        <span className="text-lg font-extrabold text-[#287d74]">Rs.</span>
+        <span className="text-lg font-extrabold text-[#287d74]">₹</span>
         <input
           aria-label="Edit expense amount"
           autoFocus
@@ -763,9 +691,7 @@ function EditableAmountField({
       onClick={() => setIsEditing(true)}
       type="button"
     >
-      <span className="text-3xl font-extrabold text-zinc-950">
-        {formatInr(draft.amountPaise)}
-      </span>
+      <span className="text-3xl font-extrabold text-zinc-950">{formatInr(draft.amountPaise)}</span>
       {!disabled ? <Pencil className="text-zinc-400" size={14} /> : null}
     </button>
   );
@@ -785,9 +711,7 @@ function EditableTagsField({
   const [isEditing, setIsEditing] = useState(false);
   const tagOptions = [
     ...draft.tags,
-    ...tags.filter(
-      (tag) => !draft.tags.some((selectedTag) => selectedTag.id === tag.id),
-    ),
+    ...tags.filter((tag) => !draft.tags.some((selectedTag) => selectedTag.id === tag.id)),
   ];
 
   function toggleTag(tag: AiAssistDraftTag) {
@@ -817,9 +741,7 @@ function EditableTagsField({
         {tagOptions.length ? (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {tagOptions.map((tag) => {
-              const isSelected = draft.tags.some(
-                (selectedTag) => selectedTag.id === tag.id,
-              );
+              const isSelected = draft.tags.some((selectedTag) => selectedTag.id === tag.id);
 
               return (
                 <button
@@ -840,17 +762,13 @@ function EditableTagsField({
             })}
           </div>
         ) : (
-          <p className="mt-2 text-xs font-medium text-zinc-500">
-            No saved tags are available yet.
-          </p>
+          <p className="mt-2 text-xs font-medium text-zinc-500">No saved tags are available yet.</p>
         )}
       </div>
     );
   }
 
-  const tagSummary = draft.tags.length
-    ? draft.tags.map((tag) => tag.name).join(', ')
-    : 'None';
+  const tagSummary = draft.tags.length ? draft.tags.map((tag) => tag.name).join(', ') : 'None';
 
   return (
     <button
@@ -883,9 +801,7 @@ function EditableCategoryField({
   onChange: (draft: AiAssistExpenseDraft) => void;
 }) {
   const [isEditing, setIsEditing] = useState(false);
-  const categoryOptions = categories.some(
-    (category) => category.id === draft.category.id,
-  )
+  const categoryOptions = categories.some((category) => category.id === draft.category.id)
     ? categories
     : [draft.category, ...categories];
 
@@ -900,9 +816,7 @@ function EditableCategoryField({
             className="min-w-0 flex-1 bg-transparent text-sm font-bold text-zinc-800 outline-none"
             onBlur={() => setIsEditing(false)}
             onChange={(event) => {
-              const category = categoryOptions.find(
-                (option) => option.id === event.target.value,
-              );
+              const category = categoryOptions.find((option) => option.id === event.target.value);
 
               if (category) {
                 onChange({ ...draft, category });
@@ -936,7 +850,10 @@ function EditableCategoryField({
         Category
         {!disabled ? <Pencil className="text-zinc-400" size={12} /> : null}
       </span>
-      <span className="mt-1 block truncate text-sm font-bold text-zinc-800" title={draft.category.name}>
+      <span
+        className="mt-1 block truncate text-sm font-bold text-zinc-800"
+        title={draft.category.name}
+      >
         {draft.category.name}
       </span>
     </button>
@@ -1044,7 +961,8 @@ function EditableNoteField({
 }
 
 function getAiAssistFriendlyError(status: number) {
-  if (status === 429) return 'Daily AI Assist limit reached. Try again after 00:00 UTC or add the expense manually.';
+  if (status === 429)
+    return 'Daily AI Assist limit reached. Try again after 00:00 UTC or add the expense manually.';
   if (status === 403) return 'AI Assist is no longer enabled for your account.';
   if (status === 401) return 'Please sign in again.';
   if (status === 400) return 'Please check your message and try again with the amount and item.';

@@ -57,6 +57,8 @@ export class SpendingJournalOptionDto {
   name: string;
   @ApiProperty({ enum: JournalStatus })
   status: JournalStatus;
+  @ApiProperty()
+  expenseCount: number;
 }
 
 export class SpendingJournalResponseDto extends SpendingJournalOptionDto {
@@ -64,8 +66,6 @@ export class SpendingJournalResponseDto extends SpendingJournalOptionDto {
   description?: string;
   @ApiProperty({ description: 'All linked expenses across all dates, in paise.' })
   totalPaise: number;
-  @ApiProperty()
-  expenseCount: number;
   @ApiProperty({ type: [JournalCategoryTotalDto] })
   categories: JournalCategoryTotalDto[];
   @ApiPropertyOptional()

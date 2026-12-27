@@ -19,7 +19,7 @@ import {
 } from '../schemas/category.schema';
 import { Expense, ExpenseDocument } from '../schemas/expense.schema';
 import { Tag, TagDocument } from '../schemas/tag.schema';
-import { SpendingJournal, SpendingJournalDocument } from '../schemas/spending-journal.schema';
+import { JournalStatus, SpendingJournal, SpendingJournalDocument } from '../schemas/spending-journal.schema';
 
 interface MonthRange {
   end: Date;
@@ -189,7 +189,7 @@ export class ExpenseService {
     try {
       if (updateExpenseDto.journalId !== undefined) {
         if (updateExpenseDto.journalId) {
-          await this.ensureJournalBelongsToUser(updateExpenseDto.journalId, ownerUserId);
+          await this.ensureJournalBelongsToUser(updateExpenseDto.journalId, ownerUserId, expense.journalId);
           const category = await this.categoryModel.findById(
             updateExpenseDto.categoryId || expense.categoryId,
           ).exec();
@@ -569,9 +569,13 @@ export class ExpenseService {
     return `${year}-${String(month).padStart(2, '0')}`;
   }
 
-  private async ensureJournalBelongsToUser(journalId: string, ownerUserId: string) {
-    if (!isValidObjectId(journalId) || !await this.journalModel.exists({ _id: journalId, ownerUserId })) {
-      throw new NotFoundException('Spending journal not found');
+  private async ensureJournalBelongsToUser(journalId: string, ownerUserId: string, previousId?: string) {
+    const journal = isValidObjectId(journalId)
+      ? await this.journalModel.findOne({ _id: journalId, ownerUserId }).select('status').exec()
+      : null;
+    if (!journal) throw new NotFoundException('Spending journal not found');
+    if (previousId !== journalId && journal.status !== JournalStatus.Open) {
+      throw new BadRequestException('This journal is closed. Reopen it or choose another journal.');
     }
   }
 

@@ -2,7 +2,7 @@ export function formatInr(amountPaise: number) {
   return new Intl.NumberFormat('en-IN', {
     currency: 'INR',
     maximumFractionDigits: 2,
-    minimumFractionDigits: 2,
+    minimumFractionDigits: amountPaise % 100 ? 2 : 0,
     style: 'currency',
   }).format(amountPaise / 100);
 }

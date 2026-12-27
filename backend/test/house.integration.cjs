@@ -79,8 +79,27 @@ async function main() {
     await call('post', create, { ...marble, payment: { ...cash, amountPaise: 10000001 } }).expect(400);
     await call('post', create, { ...marble, date: '2026-02-30' }).expect(400);
     await call('post', create, { ...marble, owner: admin.id }).expect(400);
-    const id = (await upload(create, marble).attach('paymentReceipt', pdf, 'proof.pdf').expect(201))
-      .body._id;
+    await upload(create, marble).attach('paymentReceipt', pdf, 'proof.pdf').expect(415);
+    const local = () => 'local-' + randomUUID().replaceAll('-', '') + '-' + 'a'.repeat(64) + '.pdf';
+    for (const receipt of [
+      '../evil.pdf',
+      'data:application/pdf;base64,abcd',
+      user.id,
+      {},
+      null,
+      local() + '/file',
+    ]) {
+      await call('post', create, { ...marble, receipt }).expect(400);
+      await call('post', create, { ...marble, payment: { ...cash, receipt } }).expect(400);
+    }
+    const refs = [local(), local(), local()];
+    const id = (
+      await call('post', create, {
+        ...marble,
+        receipt: refs[0],
+        payment: { ...cash, receipt: refs[1] },
+      }).expect(201)
+    ).body._id;
     await call('post', create, marble).expect(201);
     const paymentPath = create + '/' + id + '/payments';
     const first = await read();
@@ -100,11 +119,15 @@ async function main() {
     };
     await call('post', paymentPath, upi, adminToken).expect(404);
     await call('post', paymentPath, { ...upi, amountPaise: 9500001 }).expect(400);
-    await upload(paymentPath, upi).expect(201);
+    await upload(paymentPath, upi).expect(415);
+    await call('post', paymentPath, { ...upi, receipt: refs[2] }).expect(201);
     await call('post', paymentPath, upi).expect(201);
     await call('post', paymentPath, { ...cash, requestId: randomUUID() }).expect(400);
     const closed = (await read()).bills[0];
     assert.equal(closed.payments.length, 2);
+    const raw = await connection.collection('house_bills').findOne({ owner: user.id });
+    assert.deepEqual([raw.receipt, ...raw.payments.map((p) => p.receipt)], refs);
+    assert.equal(await connection.collection('house_receipts').countDocuments(), 0);
     assert.deepEqual(
       closed.payments.map((p) => p.method),
       ['Cash', 'UPI'],
@@ -117,7 +140,7 @@ async function main() {
     assert.equal(new Set([closed.receipt, ...closed.payments.map((p) => p.receipt)]).size, 3);
     for (const receipt of [closed.receipt, closed.payments[0].receipt, closed.payments[1].receipt]) {
       const path = '/house/receipts/' + receipt;
-      assert.deepEqual((await call('get', path).expect(200)).body, pdf);
+      await call('get', path).expect(404);
       await call('get', path, undefined, adminToken).expect(404);
     }
     assert.deepEqual(await read(adminToken), { project: {}, bills: [] });
@@ -133,21 +156,26 @@ async function main() {
     };
     // Revocation applies to the original token and never deletes project data.
     const beforeRevoke = await read();
-    const grants = (enabled) => call('patch', '/admin/users/' + user.id,
-      { featureAccess: { houseConstruction: enabled } }, adminToken).expect(200);
+    const grants = (enabled) =>
+      call(
+        'patch',
+        '/admin/users/' + user.id,
+        { featureAccess: { houseConstruction: enabled } },
+        adminToken,
+      ).expect(200);
     await grants(false);
     await call('get', '/house').expect(403);
     await call('patch', '/house/budget', { budgetPaise: 1 }).expect(403);
     await call('patch', '/house/stage', { stage: 'water', progress: 0 }).expect(403);
     await upload(create, split).expect(403);
     await upload(paymentPath, upi).expect(403);
-    for (const id of [closed.receipt, ...closed.payments.map(p => p.receipt)]) {
+    for (const id of [closed.receipt, ...closed.payments.map((p) => p.receipt)]) {
       await call('get', '/house/receipts/' + id).expect(403);
     }
     await grants(true);
     assert.deepEqual(await read(), beforeRevoke);
-    for (const id of [closed.receipt, ...closed.payments.map(p => p.receipt)]) {
-      assert.deepEqual((await call('get', '/house/receipts/' + id).expect(200)).body, pdf);
+    for (const id of [closed.receipt, ...closed.payments.map((p) => p.receipt)]) {
+      await call('get', '/house/receipts/' + id).expect(404);
     }
     const other = (await call('post', create, split).expect(201)).body._id;
     const results = await Promise.all(
@@ -158,7 +186,17 @@ async function main() {
     assert.deepEqual(results.map((r) => r.status).sort(), [201, 400]);
     assert.equal((await read()).bills.find((b) => b._id === other).payments.length, 1);
     await require('./house-changes.cjs')({
-      connection, read, call, user, admin, adminToken, grants, cash, upi, marble, pdf,
+      connection,
+      read,
+      call,
+      user,
+      admin,
+      adminToken,
+      grants,
+      cash,
+      upi,
+      marble,
+      pdf,
     });
     assert.equal(await expenses.countDocuments(), 0);
     assert.equal(await categories.countDocuments(), 0);

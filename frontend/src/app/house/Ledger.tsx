@@ -1,3 +1,5 @@
+import { isLocal } from './localReceipts';
+import { ReceiptBackup } from './ReceiptBackup';
 import { ChevronRight, Download, FileText } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { fetchReceipt } from './api';
@@ -50,7 +52,7 @@ export function BillList({
               )}
             </button>
             {outstanding && (
-              <button className="outline" onClick={() => log(b)}>
+              <button className="bill-action" onClick={() => log(b)}>
                 Log payment
               </button>
             )}
@@ -159,6 +161,7 @@ export function Receipts({ bills, show }: { bills: Bill[]; show: (id: string) =>
   return (
     <section className="panel">
       <h2>Receipts</h2>
+      <ReceiptBackup bills={bills} />
       {!files.length && (
         <p className="empty">Attach a photo or PDF to a bill or payment. You’ll find it here.</p>
       )}
@@ -168,7 +171,7 @@ export function Receipts({ bills, show }: { bills: Bill[]; show: (id: string) =>
           <span>
             {f.name}
             <small>
-              {shortDate(f.date)} · {money(f.amount)}
+              {shortDate(f.date)} · {money(f.amount)} · {isLocal(f.id) ? 'Device' : 'Server'}
             </small>
           </span>
           <span className="link">View</span>
@@ -199,7 +202,12 @@ export function ReceiptView({
         setFile({ url, ext: blob.type.split('/')[1] });
       })
       .catch(() => {
-        if (active) setError('Unable to open this receipt.');
+        if (active)
+          setError(
+            isLocal(id)
+              ? 'Unavailable on this device. Restore your ZIP from Receipts, or choose Replace to link a new file.'
+              : 'Unable to open this server receipt.',
+          );
       });
     return () => {
       active = false;

@@ -61,8 +61,14 @@ export class SpendingJournalsService {
   }
 
   async options(ownerUserId: string) {
-    const journals = await this.journals.find({ ownerUserId }).select('name status').sort({ name: 1, _id: 1 }).exec();
-    return journals.map(({ id, name, status }) => ({ id, name, status }));
+    const journals = await this.journals.find({ ownerUserId, status: JournalStatus.Open }).select('name status').sort({ name: 1, _id: 1 }).exec();
+    if (!journals.length) return [];
+    const counts = await this.expenses.aggregate<{ _id: string; count: number }>([
+      { $match: { ownerUserId, journalId: { $in: journals.map(journal => journal.id) } } },
+      { $group: { _id: '$journalId', count: { $sum: 1 } } },
+    ]);
+    const entries = new Map(counts.map(row => [row._id, row.count]));
+    return journals.map(({ id, name, status }) => ({ id, name, status, expenseCount: entries.get(id) ?? 0 }));
   }
 
   async overview(ownerUserId: string): Promise<JournalOverviewDto> {

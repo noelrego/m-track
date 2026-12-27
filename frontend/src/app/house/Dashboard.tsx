@@ -1,7 +1,8 @@
 import { ChevronRight, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { saveHouse } from './api';
-import { AreaArt, HouseArt } from './Artwork';
+import { AreaArt } from './Artwork';
+import { Art } from '../../shared/components/Visuals';
 import { Amount, AreaSelect, Sheet } from './Controls';
 import { useSubmit, type Actions } from './Entry';
 import { BillList, type LedgerActions } from './Ledger';
@@ -81,7 +82,12 @@ export function StageEditor({
       </label>
       <div className="segment">
         {[0, 25, 50, 75, 100].map((n) => (
-          <button type="button" key={n} aria-pressed={progress === n} onClick={() => setProgress(n)}>
+          <button
+            type="button"
+            key={n}
+            aria-pressed={progress === n}
+            onClick={() => setProgress(n)}
+          >
             {n}%
           </button>
         ))}
@@ -119,49 +125,41 @@ export function Stages({ project, edit }: { project: Project; edit: StageAction 
 
 type Summary = ReturnType<typeof totals>;
 function Budget({ t, budget, edit }: { t: Summary; budget?: number; edit: () => void }) {
-  const base = Math.max(budget ?? 0, t.total, 1);
   const left = budget ? budget - t.total : 0;
-  const pct = (v: number) => (100 * v) / base;
+  const amount = money(budget ? Math.abs(left) : t.total);
   return (
-    <section className="panel budget">
-      <div className="budget-grid">
-        <button className="budget-action" onClick={edit}>
-          <small>
-            Project budget <Pencil size={14} />
-          </small>
-          {budget ? (
-            <strong>{money(budget)}</strong>
-          ) : (
-            <b className="accent">
-              Set budget <ChevronRight size={16} />
-            </b>
-          )}
-        </button>
-        <div className="paid">
+    <section className="budget">
+      <button onClick={edit} className="hero" aria-label="Edit project budget">
+        <b className={left < 0 ? 'late' : ''}>
+          {!budget ? 'Total billed' : left < 0 ? 'Over budget' : 'Budget left'}
+        </b>
+        <strong className={'figure ' + (amount.length > 8 ? 'long' : '')}>{amount}</strong>
+        <small>
+          {budget ? 'of ' + money(budget) : 'Set budget'} <Pencil size={14} />
+        </small>
+        <Art type="house" />
+      </button>
+      <div className="two budget-totals">
+        <div>
           <small>Paid</small>
           <strong>{money(t.paid)}</strong>
         </div>
-        <div className="unpaid">
+        <div>
           <small>Unpaid bills</small>
           <strong>{money(t.due)}</strong>
         </div>
-        <div className={'left ' + (left < 0 ? 'late' : '')}>
-          <small>{!budget ? 'Total billed' : left < 0 ? 'Over budget' : 'Budget left'}</small>
-          <strong>{money(budget ? Math.abs(left) : t.total)}</strong>
-        </div>
       </div>
-      <div className="budget-track" aria-hidden>
-        {[t.paid, t.due, Math.max(0, left)].map((v, i) => (
-          <div key={i} style={{ width: pct(v) + '%' }}>
-            {pct(v) >= 10 && Math.round(pct(v)) + '%'}
+      {budget ? (
+        <details className="budget-info">
+          <summary>{Math.round((t.total / budget) * 100)}% of budget used</summary>
+          <small>Includes unpaid bills. Payments reduce the outstanding amount.</small>
+          <div className="share-bar mt-2">
+            <span style={{ flex: t.paid, background: '#11b79f' }} />
+            <span style={{ flex: t.due, background: '#ff705e' }} />
+            <span style={{ flex: Math.max(0, left) }} />
           </div>
-        ))}
-      </div>
-      <small>
-        {budget
-          ? Math.round((t.total / budget) * 100) + '% of budget used, including unpaid bills'
-          : 'Set a budget to track what’s left. You can add bills now.'}
-      </small>
+        </details>
+      ) : null}
     </section>
   );
 }
@@ -213,29 +211,25 @@ export function Dashboard({
     more: (unpaid: boolean) => void;
   }) {
   const t = totals(bills);
-  const pending = bills.filter(due).sort((a, b) => (a.dueDate || 'z').localeCompare(b.dueDate || 'z'));
+  const pending = bills
+    .filter(due)
+    .sort((a, b) => (a.dueDate || 'z').localeCompare(b.dueDate || 'z'));
   const stage = project.stage;
   return (
     <div className="dashboard-grid">
       <Budget t={t} budget={project.budgetPaise} edit={editBudget} />
       <button className="panel current" onClick={() => editStage(stage ?? 'site')}>
-        <div>
-          <small>Current stage</small>
-          <h2>
-            {stage ? areas[stage][0] : 'Choose stage'} <ChevronRight size={18} />
-          </h2>
-          {stage ? (
-            <>
-              <span className="meter">
-                <i style={{ width: (project.progress?.[stage] ?? 0) + '%' }} />
-              </span>
-              <small>{project.progress?.[stage] ?? 0}% complete</small>
-            </>
-          ) : (
-            <small>Track work as you build</small>
-          )}
+        <div className="spread">
+          <h2>Current stage</h2>
+          <Pencil size={18} />
         </div>
-        <HouseArt />
+        <div className="spread">
+          <b>{stage ? areas[stage][0] : 'Choose stage'}</b>
+          <b>{stage ? (project.progress?.[stage] ?? 0) + '%' : ''}</b>
+        </div>
+        <span className="meter">
+          <i style={{ width: (stage ? (project.progress?.[stage] ?? 0) : 0) + '%' }} />
+        </span>
       </button>
       <section className="panel pending">
         <div className="spread">
@@ -273,7 +267,8 @@ export function Dashboard({
           <BillList bills={bills.slice(0, 5)} {...actions} />
         ) : (
           <p className="empty">
-            Add your first bill for the land, plans or building work. You can log payments as you go.
+            Add your first bill for the land, plans or building work. You can log payments as you
+            go.
           </p>
         )}
       </section>

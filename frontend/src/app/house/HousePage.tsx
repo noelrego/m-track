@@ -1,3 +1,5 @@
+import { LOCAL_STORAGE_KEYS } from '../../common';
+import { useAuthStore } from '../store/auth.store';
 import { Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { loadHouse } from './api';
@@ -16,6 +18,18 @@ type Modal =
   | { kind: 'detail' | 'log'; id: string; receipt?: string };
 
 export default function HousePage() {
+  const owner = useAuthStore((state) => state.user?.id);
+  useEffect(() => {
+    const changed = (event: StorageEvent) => {
+      if (!event.key || event.key === LOCAL_STORAGE_KEYS.AUTH_TOKEN) window.location.reload();
+    };
+    window.addEventListener('storage', changed);
+    return () => window.removeEventListener('storage', changed);
+  }, []);
+  return owner ? <ProjectPage key={owner} /> : null;
+}
+
+function ProjectPage() {
   const [tab, setTab] = useState<Tab>('Overview');
   const [unpaid, setUnpaid] = useState(false);
   const [modal, setModal] = useState<Modal>();
@@ -68,18 +82,26 @@ export default function HousePage() {
       <header className="spread">
         <div>
           <h1>House construction</h1>
-          <small>Separate from Needs and Wants</small>
         </div>
         <div className="add-house">
-          <button disabled={!data} className="primary" onClick={() => setModal({ kind: 'add' })}>
+          <button
+            disabled={!data}
+            className="soft-btn"
+            aria-label="Add house bill"
+            onClick={() => setModal({ kind: 'add' })}
+          >
             <Plus size={19} />
-            Add expense
+            Bill
           </button>
         </div>
       </header>
       <nav aria-label="House construction">
         {tabs.map((t) => (
-          <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => changeTab(t)}>
+          <button
+            key={t}
+            aria-current={t === tab ? 'page' : undefined}
+            onClick={() => changeTab(t)}
+          >
             {t}
           </button>
         ))}
@@ -123,7 +145,9 @@ export default function HousePage() {
               }}
             />
           )}
-          {modal?.kind === 'budget' && <BudgetEditor project={data.project} {...{ saved, close }} />}
+          {modal?.kind === 'budget' && (
+            <BudgetEditor project={data.project} {...{ saved, close }} />
+          )}
           {modal?.kind === 'stage' && (
             <StageEditor project={data.project} initial={modal.area} {...{ saved, close }} />
           )}

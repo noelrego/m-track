@@ -1,3 +1,4 @@
+import { acceptReceipt, maxBytes, storageHelp } from './localReceipts';
 import { Camera, ChevronDown, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -221,15 +222,14 @@ export function DateReceipt({
           <label className="attach">
             <Camera size={18} />
             Add receipt
-            <input
-              type="file"
-              accept="image/jpeg,image/png,application/pdf"
-              onChange={(e) => setFile(e.target.files?.[0])}
-            />
+            <input type="file" accept={acceptReceipt} onChange={(e) => setFile(e.target.files?.[0])} />
           </label>
         )}
       </div>
-      {file && file.size > 8388608 && <p role="alert">Choose a file up to 8 MB.</p>}
+      <small className="device-hint">
+        {file ? storageHelp : 'On this device only · Photo or PDF up to 20 MB'}
+      </small>
+      {file && file.size > maxBytes && <p role="alert">Choose a file up to 20 MB.</p>}
     </div>
   );
 }

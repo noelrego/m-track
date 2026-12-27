@@ -3,7 +3,7 @@ import {
   BarChart3,
   BookOpen,
   FolderKanban,
-  Home,
+  LayoutGrid,
   House,
   Landmark,
   ReceiptText,
@@ -24,7 +24,7 @@ export interface NavigationItem {
 
 export const NAVIGATION_ITEMS: NavigationItem[] = [
   {
-    icon: Home,
+    icon: LayoutGrid,
     label: 'Home',
     path: '/home',
     roles: [UserRole.Admin, UserRole.User],
@@ -69,7 +69,7 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   },
   {
     icon: BarChart3,
-    label: 'My Reports',
+    label: 'Reports',
     path: '/reports',
     roles: [UserRole.Admin, UserRole.User],
   },
@@ -81,13 +81,15 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   },
   {
     icon: Users,
-    label: 'User',
+    label: 'Users',
     path: '/users',
     roles: [UserRole.Admin],
   },
 ];
 
 export function navigationFor(user: LoginUser | null) {
-  return NAVIGATION_ITEMS.filter(item =>
-    user && item.roles.includes(user.role) && (!item.feature || hasFeature(user, item.feature)));
+  return NAVIGATION_ITEMS.filter(
+    (item) =>
+      user && item.roles.includes(user.role) && (!item.feature || hasFeature(user, item.feature)),
+  );
 }

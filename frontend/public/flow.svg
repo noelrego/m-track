@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 260" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="haze" x2="1" y2=".15"><stop stop-color="#ffdfd1" stop-opacity=".1"/><stop offset=".45" stop-color="#ff8977" stop-opacity=".5"/><stop offset=".8" stop-color="#fd5946"/><stop offset="1" stop-color="#ffa699" stop-opacity=".45"/></linearGradient>
+ <linearGradient id="satin" x1="0" x2=".24" y1="0" y2=".93"><stop stop-color="#ff7562"/><stop offset=".35" stop-color="#ffe2da"/><stop offset=".58" stop-color="#ffbaa4"/><stop offset=".84" stop-color="#ff775b"/><stop offset="1" stop-color="#fff5f4"/></linearGradient>
+ <linearGradient id="edge" x2="1" y2=".08"><stop stop-color="#fff" stop-opacity=".7"/><stop offset=".26" stop-color="#ffad97"/><stop offset=".52" stop-color="#fff1e7"/><stop offset=".68" stop-color="#fe452f"/><stop offset=".9" stop-color="#ff9d55"/><stop offset="1" stop-color="#ffb151"/></linearGradient>
+ <linearGradient id="sheen" x2=".14" y2="1"><stop stop-color="#fff" stop-opacity=".9"/><stop offset=".29" stop-color="#ffe3e2" stop-opacity=".6"/><stop offset=".62" stop-color="#ffab8c" stop-opacity=".5"/><stop offset=".95" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="9"/></filter>
+ <path id="arc" d="M-4 239C124 172 193 262 276 253C432 235 435 49 608 45"/>
+ <path id="fold" d="M-3 259C94 216 192 252 295 252C437 252 479 147 608 146"/>
+</defs>
+<path fill="url(#haze)" opacity=".8" d="M0 290C255 285 363 134 610 155V280Z"/>
+<path fill="url(#satin)" opacity=".69" d="M-4 239C124 172 193 262 276 253C432 235 435 49 608 45V270H-4Z"/>
+<use href="#arc" stroke="url(#haze)" stroke-width="17" filter="url(#blur)" fill="none"/>
+<use href="#arc" stroke="#fff9f5" stroke-width="2" fill="none"/>
+<use href="#arc" stroke="#fff4ef" transform="translate(0 4)" opacity=".72" fill="none"/>
+<path d="M-4 264C152 202 219 251 303 245C441 235 465 84 606 98V267H-4Z" stroke="#fff8ec" stroke-width="1.3" fill="url(#sheen)"/>
+<path d="M-3 259C94 216 192 252 295 252C437 252 479 147 608 146V275H-3Z" fill="url(#satin)"/>
+<use href="#fold" stroke="url(#edge)" stroke-width="39" transform="translate(0 19)" filter="url(#blur)" fill="none"/>
+<use href="#fold" stroke="white" stroke-width="2.3" fill="none"/>
+<use href="#fold" stroke="#fff8ef" transform="translate(0 -4)" opacity=".8" fill="none"/>
+<path fill="url(#sheen)" opacity=".66" stroke="#fff" d="M-2 251C160 232 330 323 475 244S566 190 607 183V270H-2Z"/>
+</svg>

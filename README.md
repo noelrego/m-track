@@ -104,7 +104,7 @@ progress independently of spending.
   **Part paid**. Use **Log payment** on the same bill when the remaining
   ₹95,000 is paid. The history keeps both payments. Logging a payment only
   records it and never transfers funds.
-- Attach a JPG, PNG or PDF up to 8 MB per receipt. Expand the optional fields
+- Attach a photo or PDF up to 20 MiB per receipt. Expand the optional fields
   for a separate initial payment date, reference and payment receipt.
 
 Open **Bill details** from **Bills to pay**, **Expenses** (including **Paid**)
@@ -114,19 +114,43 @@ payments. Correct individual entries in **Payment history** first if necessary.
 **Log payment → Paid in full** records the remaining balance. **Clear all
 payments** returns just this bill to unpaid after confirmation.
 
-Under **Bill receipt** or **Payment receipt**, choose **View**, **Replace** or
-**Remove**. The **Receipts** tab also offers these controls. Removing a receipt
-keeps its parent record. Deleting a payment deletes its receipt. Deleting a
-bill deletes all its payments and their attachments. Review the confirmation
-before proceeding. These actions permanently remove unreferenced files from
-MongoDB's active receipt collection.
+### Device receipts and backup
 
-Each change checks the owner's bill revision. Existing bills start at revision
-zero without a migration. If someone else changes the bill, reload and review
-it before saving again. The API marks the specific old files for cleanup,
-changes the bill atomically, then checks for remaining links before deleting
-the binaries. If cleanup is interrupted, loading the same owner's House project
-retries marked files. Linked receipts are retained even if a write fails.
+Under **Bill receipt** or **Payment receipt**, choose **View**, **Replace** or
+**Remove**. The **Receipts** tab also offers these controls. You can save a bill
+without an attachment and add one later. Deleting a payment removes its receipt.
+Deleting a bill also removes the payment attachments. Review the confirmation.
+Changes check the owner's bill revision. Reload if another device edited it.
+
+New files stay in the signed-in account's browser storage on this site (OPFS,
+with an IndexedDB fallback). Use HTTPS or localhost. Chrome on a phone visiting
+a plain HTTP LAN address may lack secure storage APIs. Persistence is requested
+where available but browsers may still evict files. Clearing site data, private
+browsing, changing site address, profile or phone can make receipts unavailable.
+Account folders separate users inside SpendWise. Anyone with access to the
+browser profile or its storage may be able to read the files.
+
+- PDFs are preserved byte for byte. JPG/JPEG, PNG and WebP are supported.
+  AVIF and HEIC/HEIF depend on the browser decoder. Large photos may be
+  resized to a 2560 px long edge and optimized as JPEG.
+- **Receipts → Export ZIP → Download ZIP** saves the currently linked local
+  files available here. Save every part (up to 96 MiB of content or 500 files
+  per part). ZIPs are unencrypted. Keep them private. They contain no bill
+  history and exclude legacy server receipts.
+- On a new phone sign in to the same account, open **Receipts → Restore ZIP**
+  and select each original ZIP. Restore checks the archive, account, active
+  references and file integrity before filling missing files. Existing files
+  are skipped. If interrupted, retry. Without a backup, **Replace** can link
+  a new local file. Other devices' copies and downloaded backups are unaffected.
+- MongoDB receives only an opaque random reference with an integrity digest
+  and format extension. The API rejects multipart uploads. No migration is
+  needed. Older **Server** receipts remain available across devices. Download
+  a copy before replacing or removing one, as confirmation permanently removes
+  its unreferenced MongoDB binary. There is no automatic bulk transfer.
+- Local writes are verified before sending JSON. After an uncertain response,
+  reload and check the bill before retrying. A fresh project read checks pending
+  cleanup against current links, with a one-minute grace period for interrupted
+  requests. If storage is full, free space or save without a receipt.
 
 Run the calculation and suggestion tests with `npm --prefix frontend run test:house`.
 With development containers running, use `docker compose exec backend npm run test:house`
@@ -136,16 +160,18 @@ MongoDB database and remove it after the run.
 ## Spending Journals
 
 Spending journals group expenses for a trip, occasion, or visit across any dates.
-The `/spending-journals` page is available to admins and regular users. Create a
-journal, expand it, then use **Add expense** to record its entries with the usual
+The `/spending-journals` page opens on **Open** for both admins and regular users.
+Choose **All** or **Closed** to find past journals. Expand an open journal
+and use **Add expense** to record its entries with the usual
 amount, date, category, notes, and tags. All categories except EMIs are supported.
 Each journal shows its all-time total, category split, and paginated entries.
 Journal counts and total spending also appear on the dashboard.
 
-Use the optional **Spending journal** field in the regular add/edit form to link
-an existing expense, move it between journals, or select **No journal** to unlink
-it. Journals can be renamed, completed, and reopened. Completing a journal is an
-organizational status; expenses remain editable. Deleting an entry deletes the
+The optional **Journal** picker and the options API list only open journals.
+Select **No journal** to unlink an expense. You can rename a journal or close
+it when finished. Existing entries remain editable, including the option to move
+them to an open journal. Reopen a closed journal to add or link more entries.
+Deleting an entry deletes the
 underlying expense and updates monthly reports as well as the journal total.
 
 Data model: the `spending_journals` collection holds the owner, name, description,

@@ -63,7 +63,11 @@ class PaymentFields extends DatedEntry {
   @IsIn(methods) method: string;
 }
 
+// Immutable random handle, integrity digest and allowlisted extension. No device paths.
+const localReceipt = /^local-[a-f0-9]{32}-[a-f0-9]{64}\.(jpg|png|pdf|webp)$/;
+
 export class PaymentDto extends PaymentFields {
+  @ValidateIf(optional) @Matches(localReceipt) receipt?: string;
   @IsUUID('4') requestId: string;
 }
 
@@ -90,6 +94,7 @@ class BillFields extends DatedEntry {
 }
 
 export class BillDto extends BillFields {
+  @ValidateIf(optional) @Matches(localReceipt) receipt?: string;
   @IsUUID('4') requestId: string;
   @ValidateIf(optional) @IsObject() @ValidateNested() @Type(() => PaymentDto) payment?: PaymentDto;
 }
@@ -108,4 +113,8 @@ export class RevisionDto {
 
 export class ReceiptTargetDto extends RevisionDto {
   @ValidateIf(optional) @IsUUID('4') paymentId?: string;
+}
+
+export class PutReceiptDto extends ReceiptTargetDto {
+  @Matches(localReceipt) receipt: string;
 }

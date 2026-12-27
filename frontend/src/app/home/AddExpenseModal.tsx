@@ -1,13 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useRef, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarDays, Check, Loader2, Plus, Search, X } from 'lucide-react';
-import { ExpenseCategoryKey } from '../../common';
+import { SymbolIcon } from '../../shared/components/Visuals';
+import { categoryColors } from '../reports/category-colors';
 import {
-  apiFetch,
-  getApiErrorMessage,
-  readApiBody,
-} from '../../shared/api/api-client';
+  CalendarDays,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Delete,
+  Pencil,
+  BookOpen,
+  Tags,
+  Plus,
+  Search,
+  X,
+} from 'lucide-react';
+import { ExpenseCategoryKey } from '../../common';
+import { apiFetch, getApiErrorMessage, readApiBody } from '../../shared/api/api-client';
 import { Modal } from '../../shared/components/Modal';
 import { normalizeInrInput, parseInrToPaise } from '../../shared/utils/money';
 import { EmiScheduleFields } from '../emis/EmiScheduleFields';
@@ -24,7 +33,7 @@ interface AddExpenseModalProps {
   initialDate?: string;
   isOpen: boolean;
   onClose: () => void;
-  onCreated: () => void;
+  onCreated: (saved?: ExpenseItem) => void;
 }
 
 const categoryOrder = [
@@ -48,8 +57,7 @@ function getTodayDateInputValue() {
 function normalizeCategoryOrder(categories: CategoryOption[]) {
   return [...categories].sort(
     (first, second) =>
-      categoryOrder.indexOf(first.normalizedName) -
-      categoryOrder.indexOf(second.normalizedName),
+      categoryOrder.indexOf(first.normalizedName) - categoryOrder.indexOf(second.normalizedName),
   );
 }
 
@@ -62,13 +70,16 @@ export function AddExpenseModal({
   onClose,
   onCreated,
 }: AddExpenseModalProps) {
+  const [picker, setPicker] = useState<'tags' | 'journal' | 'note'>();
+  const [journalName, setJournalName] = useState('');
+  const [keypad, setKeypad] = useState(true);
+  const input = useRef<HTMLInputElement>(null);
   const [amount, setAmount] = useState('');
   const [journalId, setJournalId] = useState('');
   const [date, setDate] = useState(getTodayDateInputValue);
   const [emiName, setEmiName] = useState('');
   const [emiLender, setEmiLender] = useState('');
-  const [emiAmountMode, setEmiAmountMode] =
-    useState<EmiAmountMode>('monthly');
+  const [emiAmountMode, setEmiAmountMode] = useState<EmiAmountMode>('monthly');
   const [emiNumberOfMonths, setEmiNumberOfMonths] = useState('12');
   const [note, setNote] = useState('');
   const [tagSearch, setTagSearch] = useState('');
@@ -86,6 +97,10 @@ export function AddExpenseModal({
       return;
     }
 
+    setPicker(undefined);
+    setKeypad(!expense);
+    setJournalName(journal?.name ?? expense?.journalName ?? '');
+    setCategories([]);
     setDate(expense?.date ?? initialDate ?? getTodayDateInputValue());
     setAmount(expense ? (expense.amountPaise / 100).toFixed(2) : '');
     setNote(expense?.note ?? '');
@@ -103,10 +118,9 @@ export function AddExpenseModal({
     };
   }, [initialCategoryKey, initialDate, isOpen, journal?.id, expense]);
 
-  const selectedCategory = categories.find(
-    (category) => category.id === selectedCategoryId,
-  );
-  const isEmi = selectedCategory?.normalizedName === ExpenseCategoryKey.Emis;
+  const selectedCategory = categories.find((category) => category.id === selectedCategoryId);
+  const isEmi =
+    !expense && !journal && selectedCategory?.normalizedName === ExpenseCategoryKey.Emis;
 
   const selectedTags = useMemo(
     () => tags.filter((tag) => selectedTagIds.includes(tag.id)),
@@ -124,9 +138,7 @@ export function AddExpenseModal({
   const canCreateTag = useMemo(() => {
     const search = tagSearch.trim().toLowerCase();
 
-    return (
-      Boolean(search) && !tags.some((tag) => tag.name.toLowerCase() === search)
-    );
+    return Boolean(search) && !tags.some((tag) => tag.name.toLowerCase() === search);
   }, [tagSearch, tags]);
 
   async function loadOptions(signal?: AbortSignal) {
@@ -159,22 +171,25 @@ export function AddExpenseModal({
 
       const categoryOptions = normalizeCategoryOrder(
         (Array.isArray(categoriesData) ? categoriesData : []).filter(
-          (category: CategoryOption) => !(journal || expense) || category.normalizedName !== ExpenseCategoryKey.Emis,
+          (category: CategoryOption) =>
+            !(journal || expense) || category.normalizedName !== ExpenseCategoryKey.Emis,
         ),
       );
       if (expense && !categoryOptions.some((category) => category.id === expense.category.id)) {
-        categoryOptions.push({ ...expense.category, normalizedName: expense.category.normalizedName ?? ExpenseCategoryKey.Needs });
+        categoryOptions.push({
+          ...expense.category,
+          normalizedName: expense.category.normalizedName ?? ExpenseCategoryKey.Needs,
+        });
       }
 
       setCategories(categoryOptions);
       setTags(Array.isArray(tagsData) ? tagsData : []);
-      setSelectedCategoryId((currentCategoryId) =>
-        currentCategoryId ||
-        categoryOptions.find(
-          (category) => category.normalizedName === initialCategoryKey,
-        )?.id ||
-        categoryOptions[0]?.id ||
-        '',
+      setSelectedCategoryId(
+        (currentCategoryId) =>
+          currentCategoryId ||
+          categoryOptions.find((category) => category.normalizedName === initialCategoryKey)?.id ||
+          categoryOptions[0]?.id ||
+          '',
       );
     } catch {
       if (!signal?.aborted) {
@@ -221,6 +236,7 @@ export function AddExpenseModal({
   function updateEmiField(field: keyof EmiScheduleFormValue, value: string) {
     switch (field) {
       case 'amount':
+        setError('');
         setAmount(value);
         break;
       case 'amountMode':
@@ -243,6 +259,7 @@ export function AddExpenseModal({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSaving || isCreatingTag || isLoadingOptions) return;
     setError('');
 
     const amountPaise = parseInrToPaise(amount);
@@ -276,31 +293,36 @@ export function AddExpenseModal({
 
     try {
       const expensePath = journal ? `/spending-journals/${journal.id}/expenses` : '/expenses';
-      const response = await apiFetch(isEmi ? '/emis' : expense ? `${expensePath}/${expense.id}` : expensePath, {
-        method: expense ? 'PATCH' : 'POST',
-        body: JSON.stringify(
-          isEmi
-            ? {
-                name: emiName.trim(),
-                lender: emiLender.trim() || undefined,
-                amountMode: emiAmountMode,
-                amountPaise,
-                numberOfMonths,
-                startDate: date,
-                categoryId: selectedCategoryId,
-                tagIds: selectedTagIds,
-                note: note.trim() || undefined,
-              }
-            : {
-                amountPaise,
-                date,
-                ...(expense?.category.id === selectedCategoryId ? {} : { categoryId: selectedCategoryId }),
-                tagIds: selectedTagIds,
-                note: note.trim(),
-                journalId: journalId || null,
-              },
-        ),
-      });
+      const response = await apiFetch(
+        isEmi ? '/emis' : expense ? `${expensePath}/${expense.id}` : expensePath,
+        {
+          method: expense ? 'PATCH' : 'POST',
+          body: JSON.stringify(
+            isEmi
+              ? {
+                  name: emiName.trim(),
+                  lender: emiLender.trim() || undefined,
+                  amountMode: emiAmountMode,
+                  amountPaise,
+                  numberOfMonths,
+                  startDate: date,
+                  categoryId: selectedCategoryId,
+                  tagIds: selectedTagIds,
+                  note: note.trim() || undefined,
+                }
+              : {
+                  amountPaise,
+                  date,
+                  ...(expense?.category.id === selectedCategoryId
+                    ? {}
+                    : { categoryId: selectedCategoryId }),
+                  tagIds: selectedTagIds,
+                  note: note.trim(),
+                  journalId: journalId || null,
+                },
+          ),
+        },
+      );
       const data = await readApiBody(response);
 
       if (!response.ok) {
@@ -314,7 +336,7 @@ export function AddExpenseModal({
       }
 
       resetForm();
-      onCreated();
+      onCreated(isEmi ? undefined : (data as ExpenseItem));
       onClose();
     } catch {
       setError('Unable to reach the API. Please try again.');
@@ -357,206 +379,312 @@ export function AddExpenseModal({
     }
   }
 
-  return (
-    <Modal
-      description={
-        journal ? journal.name : isEmi
-          ? 'Create the monthly schedule once and manage it from EMIs.'
-          : 'Add the spend before it gets fuzzy.'
-      }
-      isOpen={isOpen}
-      onClose={closeModal}
-      title={expense ? 'Edit expense' : isEmi ? 'Add EMI plan' : 'Add expense'}
-    >
-      <form className="space-y-3.5" onSubmit={handleSubmit}>
-        <div>
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-zinc-800">Category</span>
-            {isLoadingOptions ? (
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500">
-                <Loader2 className="animate-spin" size={12} />
-                Loading
-              </span>
-            ) : null}
-          </div>
-
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {categories.map((category) => {
-              const isSelected = selectedCategoryId === category.id;
-
-              return (
-                <button
-                  className={[
-                    'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold leading-none transition',
-                    isSelected
-                      ? 'border-[#f36f4e] bg-[#f36f4e] text-white shadow-md shadow-[#f36f4e]/20'
-                      : 'border-[#eadfd5] bg-white text-zinc-600 hover:border-[#f36f4e]/40 hover:text-[#f36f4e]',
-                  ].join(' ')}
-                  key={category.id}
-                  onClick={() => setSelectedCategoryId(category.id)}
-                  type="button"
-                >
-                  {isSelected ? <Check size={10} /> : null}
-                  {category.name}
-                </button>
-              );
+  function padKey(key: string) {
+    const field = input.current;
+    const start = field?.selectionStart ?? amount.length;
+    const end = field?.selectionEnd ?? amount.length;
+    const from = key === 'delete' && start === end ? Math.max(0, start - 1) : start;
+    const insert = key === 'delete' ? '' : key === '.' && from === 0 ? '0.' : key;
+    const next = amount.slice(0, from) + insert + amount.slice(end);
+    if (!/^\d{0,13}(\.\d{0,2})?$/.test(next)) return;
+    setAmount(next);
+    setError('');
+    field?.focus({ preventScroll: true });
+    requestAnimationFrame(() =>
+      field?.setSelectionRange(from + insert.length, from + insert.length),
+    );
+  }
+  function choose(field: 'note' | 'journal' | 'tags') {
+    setPicker(field);
+  }
+  function finishPicker() {
+    setKeypad(false);
+    setPicker(undefined);
+  }
+  const busy = isSaving || isCreatingTag;
+  const dateControl = !isEmi && (
+    <label className="entry-day glass">
+      <CalendarDays size={16} />
+      {!date
+        ? 'Date'
+        : date === getTodayDateInputValue()
+          ? 'Today'
+          : new Date(date + 'T00:00:00').toLocaleDateString('en-IN', {
+              day: 'numeric',
+              month: 'short',
+              year: '2-digit',
             })}
-          </div>
-        </div>
-
-        {isEmi ? (
-          <EmiScheduleFields
-            disabled={isSaving}
-            onChange={updateEmiField}
-            value={{
-              amount,
-              amountMode: emiAmountMode,
-              lender: emiLender,
-              name: emiName,
-              numberOfMonths: emiNumberOfMonths,
-              startDate: date,
-            }}
-          />
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-[0.9fr_1.1fr]">
-            <label className="block">
-              <span className="text-xs font-semibold text-zinc-800">Date</span>
-              <span className="mt-1.5 flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 focus-within:border-[#f36f4e] focus-within:ring-4 focus-within:ring-[#f36f4e]/10">
-                <CalendarDays size={14} className="text-zinc-400" />
-                <input
-                  className="min-w-0 flex-1 bg-transparent outline-none"
-                  onChange={(event) => setDate(event.target.value)}
-                  required
-                  type="date"
-                  value={date}
-                />
-              </span>
-            </label>
-
-            <label className="block">
-              <span className="text-xs font-semibold text-zinc-800">Expense</span>
+      <ChevronDown size={15} />
+      <input
+        form="expense-form"
+        aria-label="Date"
+        required
+        type="date"
+        value={date}
+        onChange={(e) => setDate(e.target.value)}
+      />
+    </label>
+  );
+  const title = expense ? 'Edit expense' : isEmi ? 'Add EMI plan' : 'Add expense';
+  const tagLabel = selectedTags.map((tag) => tag.name).join(', ');
+  return (
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={closeModal}
+        title={title}
+        action={dateControl}
+        className="entry"
+      >
+        <form className="entry-form" id="expense-form" onSubmit={handleSubmit}>
+          {!isEmi && (
+            <label className="amount-entry" onClick={() => setKeypad(true)}>
+              ₹
               <input
-                className="mt-1.5 w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
-                inputMode="decimal"
-                onChange={(event) =>
-                  setAmount(normalizeInrInput(event.target.value))
-                }
-                pattern="\d+(\.\d{0,2})?"
-                placeholder="200.96"
-                required
+                ref={input}
+                aria-label="Amount in rupees"
+                placeholder="0"
                 type="text"
+                inputMode="none"
+                autoFocus={!expense}
+                autoComplete="off"
                 value={amount}
+                onFocus={() => setKeypad(true)}
+                style={{
+                  width: Math.max(amount.length, 1) + 'ch',
+                  fontSize:
+                    amount.length > 8
+                      ? 'clamp(22px,6vw,29px)'
+                      : amount.length > 5
+                        ? '0.73em'
+                        : undefined,
+                }}
+                onChange={(e) => {
+                  setAmount(normalizeInrInput(e.target.value).replace(/^\./, '0.'));
+                  setError('');
+                }}
               />
             </label>
-          </div>
-        )}
-
-        <div>
-          <label className="block">
-            <span className="text-xs font-semibold text-zinc-800">Tags</span>
-            <span className="mt-1.5 flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 focus-within:border-[#f36f4e] focus-within:ring-4 focus-within:ring-[#f36f4e]/10">
-              <Search size={14} className="text-zinc-400" />
-              <input
-                className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-zinc-400"
-                onChange={(event) => setTagSearch(event.target.value)}
-                placeholder="Search tags"
-                value={tagSearch}
-              />
-            </span>
-          </label>
-
-          <AnimatePresence>
-            {selectedTags.length ? (
-              <motion.div
-                className="mt-2 flex flex-wrap gap-1.5"
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-              >
-                {selectedTags.map((tag) => (
-                  <button
-                    className="inline-flex items-center gap-1 rounded-full bg-zinc-950 px-2 py-0.5 text-[10px] font-bold leading-none text-white"
-                    key={tag.id}
-                    onClick={() => toggleTag(tag.id)}
-                    type="button"
-                  >
-                    {tag.name}
-                    <X size={9} />
-                  </button>
-                ))}
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
-
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {visibleTags.map((tag) => (
+          )}
+          <div role="group" aria-label="Category" className="category-picks">
+            {categories.map((c) => (
               <button
-                className="rounded-full border border-[#eadfd5] bg-white px-2 py-0.5 text-[10px] font-semibold leading-none text-zinc-600 transition hover:border-[#f36f4e]/40 hover:text-[#f36f4e]"
-                key={tag.id}
-                onClick={() => toggleTag(tag.id)}
+                key={c.id}
                 type="button"
+                aria-pressed={selectedCategoryId === c.id}
+                style={{ '--active': categoryColors[c.normalizedName] } as React.CSSProperties}
+                onClick={() => {
+                  setSelectedCategoryId(c.id);
+                  setError('');
+                }}
               >
-                {tag.name}
+                <span className="relative">
+                  <SymbolIcon kind={c.normalizedName} />
+                  {selectedCategoryId === c.id && (
+                    <i>
+                      <Check />
+                    </i>
+                  )}
+                </span>
+                {c.name}
               </button>
             ))}
-            {canCreateTag ? (
+            {isLoadingOptions && <span className="muted">Loading categories…</span>}
+          </div>
+          {isEmi && (
+            <EmiScheduleFields
+              disabled={busy}
+              onChange={updateEmiField}
+              value={{
+                amount,
+                amountMode: emiAmountMode,
+                lender: emiLender,
+                name: emiName,
+                numberOfMonths: emiNumberOfMonths,
+                startDate: date,
+              }}
+            />
+          )}
+          {keypad && !isEmi ? (
+            <>
               <button
-                className="inline-flex items-center gap-1 rounded-full border border-[#f36f4e]/30 bg-[#fff0eb] px-2 py-0.5 text-[10px] font-bold leading-none text-[#f36f4e] transition hover:border-[#f36f4e] disabled:cursor-not-allowed disabled:opacity-60"
-                disabled={isCreatingTag}
-                onClick={handleCreateTag}
                 type="button"
+                className="entry-note"
+                aria-label={note ? `Note, ${note}` : 'Add a note'}
+                onClick={() => choose('note')}
               >
-                {isCreatingTag ? (
-                  <Loader2 className="animate-spin" size={10} />
-                ) : (
-                  <Plus size={10} />
-                )}
-                Create “{tagSearch.trim()}”
+                <Pencil size={18} />
+                <span className="truncate">{note || 'Add a note'}</span>
               </button>
-            ) : null}
-          </div>
-        </div>
-
-        {isOpen && !journal && !isEmi ? (
-          <JournalSelector value={journalId} onChange={setJournalId} disabled={isSaving} />
-        ) : null}
-
-        <label className="block">
-          <span className="text-xs font-semibold text-zinc-800">Note</span>
-          <textarea
-            className="mt-1.5 min-h-16 w-full resize-none rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
-            maxLength={500}
-            onChange={(event) => setNote(event.target.value)}
-            placeholder="Lunch, cab, quick detail..."
-            value={note}
-          />
-        </label>
-
-        {error ? (
-          <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-            {error}
-          </div>
-        ) : null}
-
-        <div className="flex justify-end gap-2 pt-1">
+              <div className="extra-fields">
+                <button
+                  type="button"
+                  aria-label={tagLabel ? `Tags, ${tagLabel}` : 'Tags'}
+                  onClick={() => choose('tags')}
+                >
+                  <Tags size={19} />
+                  <span className="truncate">{tagLabel || 'Tags'}</span>
+                  <Plus size={18} />
+                </button>
+                {!journal && (
+                  <button
+                    type="button"
+                    aria-label={journalName ? `Journal, ${journalName}` : 'Journal'}
+                    onClick={() => choose('journal')}
+                  >
+                    <BookOpen size={19} />
+                    <span className="truncate">{journalName || 'Journal'}</span>
+                    <Plus size={18} />
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <div>
+              <button type="button" className="line-row" onClick={() => choose('note')}>
+                <span className="symbol" data-tone="wants">
+                  <Pencil />
+                </span>
+                <b>Note</b>
+                <span className="value truncate">{note || 'Add a note'}</span>
+                <ChevronRight size={17} />
+              </button>
+              <button type="button" className="line-row" onClick={() => choose('tags')}>
+                <span className="symbol" data-tone="emis">
+                  <Tags />
+                </span>
+                <b>Tags</b>
+                <span className="value truncate">
+                  {tagLabel ? <span className="picked-tag">{tagLabel}</span> : 'None'}
+                </span>
+                <ChevronRight size={17} />
+              </button>
+              {!isEmi && !journal && (
+                <button type="button" className="line-row" onClick={() => choose('journal')}>
+                  <span className="symbol" data-tone="journals">
+                    <BookOpen />
+                  </span>
+                  <b>Journal</b>
+                  <span className="value picked-journal">
+                    {journalName && <SymbolIcon kind="journals" text={journalName} />}
+                    <span className="truncate">{journalName || 'No journal'}</span>
+                  </span>
+                  <ChevronRight size={17} />
+                </button>
+              )}
+            </div>
+          )}
+          {journal && <small className="truncate">Journal · {journal.name}</small>}
+          {keypad && !isEmi && (
+            <div className="keypad">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'delete'].map((key) => (
+                <button
+                  type="button"
+                  key={key}
+                  aria-label={key === 'delete' ? 'Backspace' : key}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => padKey(key)}
+                >
+                  {key === 'delete' ? <Delete /> : key}
+                </button>
+              ))}
+            </div>
+          )}
+          {error && (
+            <p className="danger" role="alert">
+              {error}
+            </p>
+          )}
           <button
-            className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isSaving}
-            onClick={closeModal}
-            type="button"
-          >
-            Cancel
-          </button>
-          <button
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#f36f4e] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#dc5f42] disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isSaving || isLoadingOptions || isCreatingTag}
+            className="primary-btn entry-save"
+            disabled={busy || isLoadingOptions}
             type="submit"
           >
-            {isSaving ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />}
-            {expense ? 'Save changes' : isEmi ? 'Create EMI' : 'Add expense'}
+            {isSaving
+              ? 'Saving…'
+              : expense
+                ? 'Save changes'
+                : isEmi
+                  ? 'Create EMI'
+                  : 'Save expense'}
           </button>
+        </form>
+      </Modal>
+      {picker === 'journal' && (
+        <JournalSelector
+          value={journalId}
+          onClose={() => setPicker(undefined)}
+          onChange={(item) => {
+            setJournalId(item?.id ?? '');
+            setJournalName(item?.name ?? '');
+            finishPicker();
+          }}
+        />
+      )}
+      <Modal
+        title="Note"
+        isOpen={picker === 'note'}
+        onClose={() => setPicker(undefined)}
+        footer={
+          <button className="primary-btn w-full" onClick={finishPicker}>
+            Done
+          </button>
+        }
+      >
+        <textarea
+          autoFocus
+          className="border w-full p-4"
+          aria-label="Note"
+          placeholder="Add a note"
+          maxLength={500}
+          rows={3}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </Modal>
+      <Modal
+        title="Tags"
+        isOpen={picker === 'tags'}
+        onClose={() => {
+          if (!busy) setPicker(undefined);
+        }}
+        footer={
+          <button className="primary-btn w-full" disabled={busy} onClick={finishPicker}>
+            Done
+          </button>
+        }
+      >
+        <label className="search-box">
+          <Search size={19} />
+          <input
+            aria-label="Search tags"
+            value={tagSearch}
+            onChange={(e) => setTagSearch(e.target.value)}
+            placeholder="Search tags"
+          />
+        </label>
+        <div className="tag-choices">
+          {[...selectedTags, ...visibleTags].map((tag) => (
+            <button
+              key={tag.id}
+              onClick={() => toggleTag(tag.id)}
+              aria-pressed={selectedTagIds.includes(tag.id)}
+            >
+              {tag.name} {selectedTagIds.includes(tag.id) && <X size={16} />}
+            </button>
+          ))}
+          {canCreateTag && (
+            <button disabled={busy} onClick={handleCreateTag}>
+              <Plus size={16} /> Create “{tagSearch.trim()}”
+            </button>
+          )}
         </div>
-      </form>
-    </Modal>
+        {error && (
+          <p className="danger" role="alert">
+            {error}
+          </p>
+        )}
+      </Modal>
+    </>
   );
 }

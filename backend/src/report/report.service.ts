@@ -108,13 +108,6 @@ const CHART_CATEGORY_KEYS = [
   ExpenseCategoryKey.Wants,
   ExpenseCategoryKey.Extra,
 ];
-const MONTHLY_CATEGORY_TREND_KEYS = [
-  ExpenseCategoryKey.Needs,
-  ExpenseCategoryKey.Wants,
-  ExpenseCategoryKey.Emis,
-  ExpenseCategoryKey.Extra,
-  ExpenseCategoryKey.Invest,
-];
 const MONTHLY_EXPENSE_MONTH_COUNTS = [5, 8, 12];
 const DEFAULT_MONTHLY_EXPENSE_MONTH_COUNT = 5;
 
@@ -383,7 +376,7 @@ export class ReportService {
       const categories = await this.loadStaticCategories();
       const categoryIds = this.getCategoryIds(
         categories,
-        MONTHLY_CATEGORY_TREND_KEYS,
+        ALL_CATEGORY_KEYS,
       );
       const aggregateMap = categoryIds.length
         ? await this.aggregateByCategoryAndMonth(
@@ -405,7 +398,7 @@ export class ReportService {
         startDate: monthTrendRange.startDate,
         endDate: monthTrendRange.endDate,
         months,
-        categories: MONTHLY_CATEGORY_TREND_KEYS.map((categoryKey) => {
+        categories: ALL_CATEGORY_KEYS.map((categoryKey) => {
           const category = categories.byKey.get(categoryKey);
 
           return {

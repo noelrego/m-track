@@ -1,50 +1,76 @@
 import { useEffect, useState } from 'react';
+import { BookOpen, Check } from 'lucide-react';
+import { Modal } from '../../shared/components/Modal';
+import { SymbolIcon } from '../../shared/components/Visuals';
 import { journalRequest } from './journal.api';
 import type { JournalOption } from './journal.types';
 
-export function JournalSelector({ value, onChange, disabled = false }: {
-  value: string; onChange: (id: string) => void; disabled?: boolean;
+export function JournalSelector({
+  value,
+  onChange,
+  onClose,
+}: {
+  value: string;
+  onChange: (journal?: JournalOption) => void;
+  onClose: () => void;
 }) {
-  const [options, setOptions] = useState<JournalOption[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [options, setOptions] = useState<JournalOption[]>();
+  const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
-
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
-    setError(false);
+    setError('');
     journalRequest<JournalOption[]>('/spending-journals/options', { signal: controller.signal })
-      .then((data) => { if (!controller.signal.aborted) setOptions(data); })
-      .catch(() => { if (!controller.signal.aborted) setError(true); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      .then((data) => {
+        if (!controller.signal.aborted) setOptions(data.filter((item) => item.status === 'open'));
+      })
+      .catch((reason) => {
+        if (!controller.signal.aborted) setError(reason.message || 'Journals unavailable');
+      });
     return () => controller.abort();
   }, [retry]);
-
   return (
-    <div>
-      <label className="block text-xs font-semibold text-zinc-800">
-        Spending journal <span className="font-normal text-zinc-400">(optional)</span>
-        <select
-          className="mt-1.5 block h-10 w-full min-w-0 rounded-md border border-zinc-200 bg-white px-3 text-sm font-normal text-zinc-900 outline-none focus:border-[#f36f4e] disabled:opacity-60"
-          disabled={disabled || loading || error}
-          onChange={(event) => onChange(event.target.value)}
-          value={value}
-        >
-          <option value="">No journal</option>
-          {value && !options.some((option) => option.id === value) ? <option value={value}>Linked journal</option> : null}
-          {options.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.name}{option.status === 'completed' ? ' (completed)' : ''}
-            </option>
-          ))}
-        </select>
-      </label>
+    <Modal isOpen title="Open journals" onClose={onClose} className="picker">
+      <button className="line-row" type="button" onClick={() => onChange()} aria-pressed={!value}>
+        <span className="symbol">
+          <BookOpen />
+        </span>
+        <b>No journal</b>
+        {!value && <Check className="ml-auto text-red-500" />}
+      </button>
       {error ? (
-        <button className="mt-1 text-xs text-rose-600 underline" type="button" onClick={() => setRetry((version) => version + 1)}>
-          Journals unavailable. Retry
-        </button>
-      ) : null}
-    </div>
+        <p role="alert">
+          {error}{' '}
+          <button onClick={() => setRetry((n) => n + 1)} className="text-btn">
+            Retry
+          </button>
+        </p>
+      ) : !options ? (
+        <p className="muted">Loading journals…</p>
+      ) : !options.length ? (
+        <p className="muted">No open journals.</p>
+      ) : (
+        options.map((item) => (
+          <button
+            type="button"
+            key={item.id}
+            className="line-row"
+            onClick={() => onChange(item)}
+            aria-pressed={value === item.id}
+          >
+            <SymbolIcon text={item.name} kind="journals" />
+            <div className="line-copy">
+              <strong>{item.name}</strong>
+              {item.expenseCount !== undefined && (
+                <small>
+                  {item.expenseCount} {item.expenseCount === 1 ? 'entry' : 'entries'}
+                </small>
+              )}
+            </div>
+            {item.id === value && <Check className="text-red-500" />}
+          </button>
+        ))
+      )}
+    </Modal>
   );
 }

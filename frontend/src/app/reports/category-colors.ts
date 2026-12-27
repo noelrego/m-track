@@ -1,10 +1,9 @@
-import { ExpenseCategoryKey } from '../../common';
-
+import type { ExpenseCategoryKey } from '../../common';
 export const categoryColors: Record<ExpenseCategoryKey, string> = {
-  [ExpenseCategoryKey.Needs]: '#66bfb6',
-  [ExpenseCategoryKey.Wants]: '#f5b33d',
-  [ExpenseCategoryKey.Emis]: '#8d78d6',
-  [ExpenseCategoryKey.Extra]: '#f36f4e',
-  [ExpenseCategoryKey.Invest]: '#242424',
-  [ExpenseCategoryKey.Rent]: '#2f6fed',
+  needs: '#10bda4',
+  wants: '#f9a730',
+  rent: '#3285f9',
+  emis: '#a481f4',
+  extra: '#ff6756',
+  invest: '#54515d',
 };

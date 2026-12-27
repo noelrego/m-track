@@ -130,7 +130,7 @@ export function LogPayment({
         <h3>{bill.description}</h3>
         <small>
           {original
-            ? 'Other payments stay unchanged. Manage receipts in bill details.'
+            ? 'Other payments stay unchanged. Manage receipts in bill details. New files stay in this browser.'
             : money(due(bill)) + ' due · Only record money you’ve already paid. No money will be sent.'}
         </small>
       </div>
@@ -406,7 +406,10 @@ export function BillEditor({
           Balance due <strong>{amount > totalPaise ? 'Too much' : money(totalPaise - amount)}</strong>
         </div>
         {bill ? (
-          <small>Payments and receipts stay unchanged. Manage them in bill details.</small>
+          <small>
+            Payments and receipts stay unchanged. Manage them in bill details. New files stay in this
+            browser.
+          </small>
         ) : (
           mode !== 'Unpaid' && p.fields
         )}

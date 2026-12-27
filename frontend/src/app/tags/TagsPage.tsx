@@ -1,12 +1,12 @@
+import { SymbolIcon } from '../../shared/components/Visuals';
+import { MoreLink } from '../navigation/MorePage';
+import { Ellipsis, Search } from 'lucide-react';
+import { useQuickAdd } from '../layout/AppShell';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Loader2, Pencil, Plus, RefreshCcw, Tags, Trash2 } from 'lucide-react';
-import {
-  apiFetch,
-  getApiErrorMessage,
-  readApiBody,
-} from '../../shared/api/api-client';
+
+import { Loader2, Pencil, Plus, RefreshCcw, Trash2 } from 'lucide-react';
+import { apiFetch, getApiErrorMessage, readApiBody } from '../../shared/api/api-client';
 import { ConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { Modal } from '../../shared/components/Modal';
 import { formatLocalDateTime } from '../../shared/utils/date';
@@ -27,6 +27,9 @@ function TagsPage() {
   const [editingTag, setEditingTag] = useState<TagResponse | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<TagResponse | null>(null);
   const [tagName, setTagName] = useState('');
+  const { revision } = useQuickAdd();
+  const [query, setQuery] = useState('');
+  const [item, select] = useState<TagResponse | null>(null);
   const [pageError, setPageError] = useState('');
   const [formError, setFormError] = useState('');
 
@@ -38,7 +41,7 @@ function TagsPage() {
     return () => {
       controller.abort();
     };
-  }, []);
+  }, [revision]);
 
   async function loadTags(signal?: AbortSignal) {
     setIsLoading(true);
@@ -106,13 +109,10 @@ function TagsPage() {
     setIsSaving(true);
 
     try {
-      const response = await apiFetch(
-        editingTag ? `/tags/${editingTag.id}` : '/tags',
-        {
-          method: editingTag ? 'PATCH' : 'POST',
-          body: JSON.stringify({ name }),
-        },
-      );
+      const response = await apiFetch(editingTag ? `/tags/${editingTag.id}` : '/tags', {
+        method: editingTag ? 'PATCH' : 'POST',
+        body: JSON.stringify({ name }),
+      });
       const data = await readApiBody(response);
 
       if (!response.ok) {
@@ -157,9 +157,7 @@ function TagsPage() {
         return;
       }
 
-      setTags((currentTags) =>
-        currentTags.filter((tag) => tag.id !== deleteTarget.id),
-      );
+      setTags((currentTags) => currentTags.filter((tag) => tag.id !== deleteTarget.id));
       setDeleteTarget(null);
     } catch {
       setPageError('Unable to reach the API. Please try again.');
@@ -168,155 +166,91 @@ function TagsPage() {
     }
   }
 
+  const filtered = tags.filter((row) =>
+    row.name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
   return (
-    <section className="space-y-7">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold uppercase text-[#f36f4e]">
-            SpendWise
-          </p>
-          <h2 className="mt-3 text-4xl font-bold text-zinc-950 sm:text-5xl">
-            Tags
-          </h2>
-        </div>
-
+    <section className="manage-page">
+      <MoreLink />
+      <header className="page-head">
+        <h1>Tags</h1>
+        <button className="soft-btn" onClick={openCreateModal}>
+          <Plus size={17} />
+          New tag
+        </button>
+      </header>
+      <label className="search-box">
+        <Search size={19} />
+        <input
+          type="search"
+          aria-label="Search tags"
+          placeholder="Search tags"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </label>
+      <div className="section-head mt-3">
+        <small>{filtered.length} tags</small>
         <button
-          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#f36f4e] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-[#f36f4e]/20 transition hover:bg-[#dc5f42] sm:w-auto"
-          onClick={openCreateModal}
-          type="button"
+          className="round"
+          disabled={isLoading}
+          aria-label="Refresh tags"
+          onClick={() => loadTags()}
         >
-          <Plus size={18} />
-          Create tag
+          <RefreshCcw size={16} className={isLoading ? 'animate-spin' : ''} />
         </button>
       </div>
-
-      <div className="rounded-lg border border-[#eadfd5] bg-[#f7efe8] px-4 py-3 text-sm leading-6 text-zinc-600">
-        Create and manage tags you can attach while adding expenses.
-      </div>
-
-      <AnimatePresence>
-        {pageError ? (
-          <motion.div
-            className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-          >
-            {pageError}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-
-      <div className="overflow-hidden rounded-lg border border-[#eadfd5] bg-white shadow-xl shadow-[#dfb49f]/15">
-        <div className="flex flex-col gap-3 border-b border-[#eadfd5] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-zinc-950">All tags</h3>
-            <p className="mt-1 text-sm text-zinc-500">
-              {tags.length} {tags.length === 1 ? 'tag' : 'tags'}
-            </p>
+      {pageError && (
+        <p role="alert" className="danger">
+          {pageError}
+        </p>
+      )}
+      {!filtered.length && !isLoading && (
+        <p className="empty">{query ? 'No matches.' : 'No tags yet.'}</p>
+      )}
+      {filtered.map((row) => (
+        <button key={row.id} className="line-row" onClick={() => select(row)}>
+          <SymbolIcon kind={'tags'} text={row.name} />
+          <div className="line-copy">
+            <b>{row.name}</b>
+            <small className="truncate">{'Created ' + formatLocalDateTime(row.createdAt)}</small>
           </div>
 
-          <button
-            aria-label="Refresh tags"
-            className="inline-flex items-center justify-center gap-2 rounded-md border border-zinc-200 bg-[#fbfaf7] px-3 py-2 text-sm font-semibold text-zinc-700 transition hover:border-[#f36f4e]/40 hover:text-[#f36f4e] disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isLoading}
-            onClick={() => loadTags()}
-            title="Refresh tags"
-            type="button"
-          >
-            <RefreshCcw className={isLoading ? 'animate-spin' : ''} size={16} />
-            Refresh
-          </button>
-        </div>
+          <Ellipsis size={20} className="text-zinc-500" />
+        </button>
+      ))}
 
-        <div className="max-h-[520px] overflow-auto">
-          <table className="min-w-[620px] w-full border-separate border-spacing-0 text-left">
-            <thead className="sticky top-0 z-10 bg-[#fbfaf7] text-xs uppercase text-zinc-400">
-              <tr>
-                <th className="border-b border-[#eadfd5] px-5 py-3 font-bold">
-                  Tags
-                </th>
-                <th className="border-b border-[#eadfd5] px-5 py-3 font-bold">
-                  Created At
-                </th>
-                <th className="border-b border-[#eadfd5] px-5 py-3 text-right font-bold">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#f1e8df] text-sm">
-              {isLoading ? (
-                <tr>
-                  <td className="px-5 py-10 text-center text-zinc-500" colSpan={3}>
-                    <span className="inline-flex items-center gap-2">
-                      <Loader2 className="animate-spin" size={16} />
-                      Loading tags...
-                    </span>
-                  </td>
-                </tr>
-              ) : tags.length ? (
-                tags.map((tag) => (
-                  <tr
-                    className="transition hover:bg-[#fff7f1]"
-                    key={tag.id}
-                  >
-                    <td className="px-5 py-4">
-                      <div className="inline-flex items-center gap-3">
-                        <span className="grid size-9 place-items-center rounded-md bg-[#f7efe8] text-[#f36f4e]">
-                          <Tags size={16} />
-                        </span>
-                        <span className="font-semibold text-zinc-950">
-                          {tag.name}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 text-zinc-500">
-                      {formatLocalDateTime(tag.createdAt)}
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          aria-label={`Edit ${tag.name}`}
-                          className="grid size-9 place-items-center rounded-md border border-zinc-200 bg-white text-zinc-500 transition hover:border-[#f36f4e]/40 hover:text-[#f36f4e]"
-                          onClick={() => openEditModal(tag)}
-                          title="Edit tag"
-                          type="button"
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          aria-label={`Delete ${tag.name}`}
-                          className="grid size-9 place-items-center rounded-md border border-rose-100 bg-rose-50 text-rose-500 transition hover:border-rose-200 hover:bg-rose-100"
-                          onClick={() => setDeleteTarget(tag)}
-                          title="Delete tag"
-                          type="button"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td className="px-5 py-12 text-center" colSpan={3}>
-                    <div className="mx-auto grid size-12 place-items-center rounded-md bg-[#f7efe8] text-[#f36f4e]">
-                      <Tags size={20} />
-                    </div>
-                    <p className="mt-3 text-sm font-semibold text-zinc-800">
-                      No tags yet
-                    </p>
-                    <p className="mt-1 text-sm text-zinc-500">
-                      Create your first tag to organize expenses.
-                    </p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <Modal title="Tag details" isOpen={!!item} onClose={() => select(null)}>
+        {item && (
+          <div className="break-words">
+            <h3>{item.name}</h3>
 
+            <small>Created {formatLocalDateTime(item.createdAt)}</small>
+            <div className="actions mt-6 justify-between">
+              <button
+                className="pill danger"
+                onClick={() => {
+                  setDeleteTarget(item);
+                  select(null);
+                }}
+              >
+                <Trash2 size={17} />
+                Delete tag
+              </button>
+              <button
+                className="primary-btn"
+                onClick={() => {
+                  openEditModal(item);
+                  select(null);
+                }}
+              >
+                <Pencil size={17} />
+                Edit tag
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
       <Modal
         description="Use a short label like UPI, Food, Movie, or Clothes."
         isOpen={isFormOpen}

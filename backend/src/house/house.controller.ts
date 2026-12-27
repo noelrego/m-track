@@ -1,25 +1,21 @@
 import {
-  BadRequestException,
   Body,
-  CallHandler,
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UseGuards,
+  UnsupportedMediaTypeException,
   Controller,
   Delete,
-  ExecutionContext,
   Get,
   Header,
-  Injectable,
-  NestInterceptor,
   Param,
   Patch,
   Post,
   Put,
   Req,
   StreamableFile,
-  UploadedFile,
-  UploadedFiles,
-  UseInterceptors,
 } from '@nestjs/common';
-import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiForbiddenResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedRequest, RequireFeature } from '../common';
 import {
@@ -29,36 +25,24 @@ import {
   EditBillDto,
   EditPaymentDto,
   ReceiptTargetDto,
+  PutReceiptDto,
   RevisionDto,
   StageDto,
 } from './house.dto';
-import { HouseService, Upload } from './house.service';
+import { HouseService } from './house.service';
 
-// Multipart submissions carry the same validated JSON as submissions without files.
 @Injectable()
-class ReadMultipart implements NestInterceptor {
-  intercept(context: ExecutionContext, next: CallHandler) {
-    const req = context.switchToHttp().getRequest();
-    if (req.is('multipart/form-data')) {
-      try {
-        req.body = JSON.parse(req.body.payload);
-        if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) throw new Error();
-      } catch {
-        throw new BadRequestException('Invalid receipt details.');
-      }
-    }
-    return next.handle();
+class RejectUploads implements CanActivate {
+  canActivate(context: ExecutionContext) {
+    if (context.switchToHttp().getRequest().is('multipart/*'))
+      throw new UnsupportedMediaTypeException(
+        'Receipts now stay on your device. Reload SpendWise before attaching files.',
+      );
+    return true;
   }
 }
-const limits = { fileSize: 8 * 1024 * 1024, fields: 1 };
-const BillFiles = FileFieldsInterceptor(
-  [
-    { name: 'receipt', maxCount: 1 },
-    { name: 'paymentReceipt', maxCount: 1 },
-  ],
-  { limits: { ...limits, files: 2 } },
-);
 
+@UseGuards(RejectUploads)
 @ApiTags('House construction')
 @ApiBearerAuth()
 @ApiForbiddenResponse({ description: 'House construction is disabled for this account.' })
@@ -83,24 +67,13 @@ export class HouseController {
   }
 
   @Post('bills')
-  @UseInterceptors(BillFiles, ReadMultipart)
-  create(
-    @Req() req: AuthenticatedRequest,
-    @Body() dto: BillDto,
-    @UploadedFiles() files?: { receipt?: Upload[]; paymentReceipt?: Upload[] },
-  ) {
-    return this.house.create(req.user!.sub, dto, files?.receipt?.[0], files?.paymentReceipt?.[0]);
+  create(@Req() req: AuthenticatedRequest, @Body() dto: BillDto) {
+    return this.house.create(req.user!.sub, dto);
   }
 
   @Post('bills/:id/payments')
-  @UseInterceptors(FileInterceptor('receipt', { limits: { ...limits, files: 1 } }), ReadMultipart)
-  pay(
-    @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @Body() dto: AddPaymentDto,
-    @UploadedFile() file?: Upload,
-  ) {
-    return this.house.pay(req.user!.sub, id, dto, file);
+  pay(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: AddPaymentDto) {
+    return this.house.pay(req.user!.sub, id, dto);
   }
 
   @Put('bills/:id')
@@ -139,15 +112,8 @@ export class HouseController {
   }
 
   @Put('bills/:id/receipt')
-  @UseInterceptors(FileInterceptor('receipt', { limits: { ...limits, files: 1 } }), ReadMultipart)
-  putReceipt(
-    @Req() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @Body() dto: ReceiptTargetDto,
-    @UploadedFile() file?: Upload,
-  ) {
-    if (!file) throw new BadRequestException('Select a receipt.');
-    return this.house.changeReceipt(req.user!.sub, id, dto, file);
+  putReceipt(@Req() req: AuthenticatedRequest, @Param('id') id: string, @Body() dto: PutReceiptDto) {
+    return this.house.changeReceipt(req.user!.sub, id, dto, dto.receipt);
   }
 
   @Delete('bills/:id/receipt')

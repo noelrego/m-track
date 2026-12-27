@@ -21,6 +21,8 @@ const { FeatureRoute } = await load('routing/FeatureRoute.tsx');
 const { FeatureAccess } = await load('users/FeatureAccess.tsx');
 const { useAuthStore } = await load('store/auth.store.ts');
 const { default: Home } = await load('home/HomePage.tsx');
+const { default: More } = await load('navigation/MorePage.tsx');
+const { default: Journals } = await load('spending-journals/SpendingJournalsPage.tsx');
 const { default: AiAssist } = await load('ai-assist/AiAssistPage.tsx');
 const { featureForApi } = await vite.ssrLoadModule('/src/common/features.ts');
 const render = (component, props, children) =>
@@ -40,6 +42,13 @@ test('desktop, mobile, Home and direct routes follow effective grants independen
         useAuthStore.getInitialState().user = user;
         const desktop = render(DesktopSidebar, { user });
         const mobile = render(MobileTopBar, { user });
+        const more = render(More);
+        assert(mobile.includes('aria-label="Add expense"'));
+        assert(mobile.includes('href="/more"'));
+        assert.equal(mobile.includes('href="/reports"'), !houseConstruction);
+        assert(more.includes('href="/spending-journals"') && more.includes('href="/reports"'));
+        assert.equal(more.includes('href="/ai-assist"'), aiAssist);
+        assert.equal(more.includes('href="/users"'), role === 'admin');
         const drawerPaths = navigationFor(user).map((item) => item.path);
         assert.equal(desktop.includes('href="/house"'), houseConstruction);
         assert.equal(desktop.includes('Projects'), houseConstruction);
@@ -60,6 +69,20 @@ test('desktop, mobile, Home and direct routes follow effective grants independen
   assert.equal(featureForApi('/house/receipts/1'), 'houseConstruction');
   assert.equal(featureForApi('/aiassist/expense-draft'), 'aiAssist');
   assert.equal(featureForApi('/expenses'), undefined);
+});
+
+test('Journals opens on Open, followed by All and Closed', () => {
+  const buttons = render(Journals).matchAll(
+    /<button[^>]*aria-pressed="(true|false)"[^>]*>(Open|All|Closed)<\/button>/g,
+  );
+  assert.deepEqual(
+    Array.from(buttons, ([, pressed, label]) => [label, pressed]),
+    [
+      ['Open', 'true'],
+      ['All', 'false'],
+      ['Closed', 'false'],
+    ],
+  );
 });
 
 test('switches expose independent states and names, respect role defaults and lock self edits', () => {

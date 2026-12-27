@@ -17,13 +17,6 @@ import {
 } from './house.dto';
 import { Bill, Project, Receipt } from './house.schema';
 
-export type Upload = { buffer: Buffer };
-const formats = [
-  ['image/jpeg', 'ffd8ff'],
-  ['image/png', '89504e470d0a1a0a'],
-  ['application/pdf', '255044462d'],
-];
-
 @Injectable()
 export class HouseService {
   constructor(
@@ -71,29 +64,9 @@ export class HouseService {
     return file;
   }
 
-  // Keep binary data out of the dashboard query and Mongo's per-bill size limit.
-  private async attach<T>(
-    owner: string,
-    file: Upload | undefined,
-    save: (receipt?: string) => Promise<T>,
-  ) {
-    if (!file) return save();
-    const prefix = file.buffer.subarray(0, 8).toString('hex');
-    const mime = formats.find(([, start]) => prefix.startsWith(start))?.[0];
-    if (!mime) throw new BadRequestException('Attach a JPG, PNG or PDF receipt.');
-    const receipt = new this.receipts({ owner, mime, data: file.buffer });
-    try {
-      await receipt.save();
-      return await save(receipt.id);
-    } catch (error) {
-      await this.release(owner, [receipt.id]);
-      throw error;
-    }
-  }
-
-  async create(owner: string, dto: BillDto, file?: Upload, paymentFile?: Upload) {
+  async create(owner: string, dto: BillDto) {
     const { payment, ...bill } = dto;
-    if (paymentFile && !payment) throw new BadRequestException('A payment receipt requires a payment.');
+
     this.checkAllocations(bill);
     if (payment && payment.amountPaise > bill.totalPaise) {
       throw new BadRequestException('Payment exceeds the bill total.');
@@ -102,20 +75,20 @@ export class HouseService {
     const existing = await this.bills.findOne(key).select('_id');
     if (existing) return existing;
     try {
-      return await this.attach(owner, file, (receipt) =>
-        this.attach(owner, paymentFile, async (proof) => {
-          const payments = payment ? [{ ...payment, receipt: proof }] : [];
-          const saved = await this.bills.create({ ...bill, owner, revision: 0, receipt, payments });
-          return { _id: saved._id };
-        }),
-      );
+      const saved = await this.bills.create({
+        ...bill,
+        owner,
+        revision: 0,
+        payments: payment ? [payment] : [],
+      });
+      return { _id: saved._id };
     } catch (error) {
       if ((error as { code?: number }).code === 11000) return this.bills.findOne(key).select('_id');
       throw error;
     }
   }
 
-  async pay(owner: string, id: string, input: AddPaymentDto, file?: Upload) {
+  async pay(owner: string, id: string, input: AddPaymentDto) {
     if (!isObjectIdOrHexString(id)) throw new NotFoundException();
     const { revision, ...dto } = input;
     const key = { owner, _id: id };
@@ -123,30 +96,27 @@ export class HouseService {
     if (!bill) throw new NotFoundException();
     if (bill.payments.some((p) => p.requestId === dto.requestId)) return { _id: id };
     if (revision !== undefined && (bill.revision ?? 0) !== revision) this.conflict();
-    return this.attach(owner, file, async (receipt) => {
-      // Check the remaining balance in the same atomic write as the append.
-      const result = await this.bills.updateOne(
-        {
-          ...(revision === undefined ? key : this.guard(owner, id, revision)),
-          'payments.requestId': { $ne: dto.requestId },
-          $expr: {
-            $lte: [{ $add: [{ $sum: '$payments.amountPaise' }, dto.amountPaise] }, '$totalPaise'],
-          },
+
+    // Check the remaining balance in the same atomic write as the append.
+    const result = await this.bills.updateOne(
+      {
+        ...(revision === undefined ? key : this.guard(owner, id, revision)),
+        'payments.requestId': { $ne: dto.requestId },
+        $expr: {
+          $lte: [{ $add: [{ $sum: '$payments.amountPaise' }, dto.amountPaise] }, '$totalPaise'],
         },
-        { $push: { payments: { ...dto, receipt } }, $inc: { revision: 1 } },
-      );
-      if (!result.matchedCount) {
-        const current = await this.bills.findOne(key).select('payments.requestId revision').lean();
-        if (current?.payments.some((p) => p.requestId === dto.requestId)) {
-          await this.release(owner, [receipt]);
-          return { _id: id };
-        }
-        if (revision !== undefined && (!current || (current.revision ?? 0) !== revision))
-          this.conflict();
-        throw new BadRequestException('Payment exceeds the balance due.');
+      },
+      { $push: { payments: dto }, $inc: { revision: 1 } },
+    );
+    if (!result.matchedCount) {
+      const current = await this.bills.findOne(key).select('payments.requestId revision').lean();
+      if (current?.payments.some((p) => p.requestId === dto.requestId)) {
+        return { _id: id };
       }
-      return { _id: id };
-    });
+      if (revision !== undefined && (!current || (current.revision ?? 0) !== revision)) this.conflict();
+      throw new BadRequestException('Payment exceeds the balance due.');
+    }
+    return { _id: id };
   }
 
   private checkAllocations(bill: Pick<BillDto, 'allocations' | 'totalPaise'>) {
@@ -260,15 +230,13 @@ export class HouseService {
     return { _id: id };
   }
 
-  async changeReceipt(owner: string, id: string, dto: ReceiptTargetDto, file?: Upload) {
+  async changeReceipt(owner: string, id: string, dto: ReceiptTargetDto, receipt?: string) {
     const bill = await this.snapshot(owner, id, dto.revision);
     const index = dto.paymentId ? this.paymentIndex(bill, dto.paymentId) : undefined;
     const path = index === undefined ? 'receipt' : 'payments.' + index + '.receipt';
     const old = index === undefined ? bill.receipt : bill.payments[index].receipt;
-    if (!file && !old) throw new NotFoundException('No receipt attached.');
-    return this.attach(owner, file, (receipt) =>
-      this.change(owner, id, dto.revision, { [path]: receipt }, [old]),
-    );
+    if (!receipt && !old) throw new NotFoundException('No receipt attached.');
+    return this.change(owner, id, dto.revision, { [path]: receipt }, [old]);
   }
 
   private linked(owner: string, receipt: string) {
@@ -288,8 +256,7 @@ export class HouseService {
     }
   }
 
-  // No client can submit a stored file ID. New links always use fresh IDs. On standalone
-  // MongoDB unlink first, then reclaim only unreferenced files, including failed uploads.
+  // Reclaim only legacy MongoDB binaries after confirming the last reference is gone.
   private async release(owner: string, candidates: (string | null | undefined)[]) {
     for (const id of new Set(candidates)) {
       if (!id || !isObjectIdOrHexString(id)) continue;

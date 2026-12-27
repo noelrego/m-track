@@ -80,6 +80,9 @@ async function main() {
     const trend = (await call('get', '/report/current-year/monthly-expenses?months=5').expect(200)).body;
     assert.equal(trend.months.find((item) => item.monthKey === month(0)).totalPaise, 81000);
     assert.equal(trend.months.find((item) => item.monthKey === month(-1)).totalPaise, 200000);
+    const mix = (await call('get', '/report/monthly-expenses/by-category?months=5').expect(200)).body;
+    assert.equal(mix.categories.find(c => c.normalizedName === 'rent').months.at(-1).totalPaise, 1000);
+    assert.equal(mix.categories.reduce((sum,c) => sum + c.months.at(-1).totalPaise, 0), 81000);
     const ledger = (await call('get', `/expenses?month=${month(0)}`).expect(200)).body;
     assert(ledger.expenses.some((item) => item.id === current.id && item.journalName === 'Dubai trip'));
 
@@ -112,6 +115,12 @@ async function main() {
     assert.equal(detail.journal.totalPaise, 310000);
     assert.equal(detail.journal.categories.find((c) => c.normalizedName === 'extra').totalPaise, 235000);
     await call('patch', `/spending-journals/${journal.id}`, { status: 'completed', name: 'Dubai memories' }).expect(200);
+    const options = (await call('get', '/spending-journals/options').expect(200)).body;
+    assert.deepEqual(options, [{ id: second.id, name: second.name, status: 'open', expenseCount: 0 }]);
+    await call('post', '/expenses', { ...entry('needs', 100, 0), journalId: journal.id }).expect(400);
+    await call('post', `/spending-journals/${journal.id}/expenses`, entry('needs', 100, 0)).expect(400);
+    await call('patch', `/expenses/${legacy[0].id}`, { journalId: journal.id }).expect(400);
+    await call('patch', `/expenses/${booking.id}`, { journalId: journal.id, note: 'Corrected' }).expect(200);
     const overview = (await call('get', '/spending-journals/overview').expect(200)).body;
     assert.equal(overview.totalJournals, 2);
     assert.equal(overview.openJournals, 1);

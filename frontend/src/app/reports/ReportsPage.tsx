@@ -1,12 +1,9 @@
+import { useQuickAdd } from '../layout/AppShell';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CalendarDays, ChevronDown, Loader2, TrendingUp } from 'lucide-react';
 import { ExpenseCategoryKey } from '../../common';
-import {
-  apiFetch,
-  getApiErrorMessage,
-  readApiBody,
-} from '../../shared/api/api-client';
+import { apiFetch, getApiErrorMessage, readApiBody } from '../../shared/api/api-client';
 import { formatInr } from '../../shared/utils/money';
 import type {
   CurrentYearMonthlyExpenseResponse,
@@ -45,15 +42,15 @@ async function fetchReport<T>(
 }
 
 function ReportsPage() {
-  const [monthlyExpense, setMonthlyExpense] =
-    useState<CurrentYearMonthlyExpenseResponse | null>(null);
+  const { revision } = useQuickAdd();
+  const [month, setMonth] = useState('latest');
+  const [monthlyExpense, setMonthlyExpense] = useState<CurrentYearMonthlyExpenseResponse | null>(
+    null,
+  );
   const [categoryExpense, setCategoryExpense] =
     useState<MonthlyCategoryExpenseTrendResponse | null>(null);
-  const [selectedMonthWindow, setSelectedMonthWindow] =
-    useState<MonthlyExpenseWindow>(5);
-  const [selectedCategory, setSelectedCategory] = useState<
-    ExpenseCategoryKey | 'all'
-  >('all');
+  const [selectedMonthWindow, setSelectedMonthWindow] = useState<MonthlyExpenseWindow>(5);
+  const [selectedCategory, setSelectedCategory] = useState<ExpenseCategoryKey | 'all'>('all');
   const [reportTags, setReportTags] = useState<ReportTagOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingTags, setIsLoadingTags] = useState(true);
@@ -68,7 +65,7 @@ function ReportsPage() {
     return () => {
       controller.abort();
     };
-  }, []);
+  }, [revision]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -78,46 +75,32 @@ function ReportsPage() {
     return () => {
       controller.abort();
     };
-  }, [selectedMonthWindow]);
+  }, [selectedMonthWindow, revision]);
 
   const selectedWindowLabel =
-    monthlyExpenseWindowOptions.find(
-      (option) => option.value === selectedMonthWindow,
-    )?.label ??
+    monthlyExpenseWindowOptions.find((option) => option.value === selectedMonthWindow)?.label ??
     monthlyExpense?.rangeLabel ??
     'Last 5 months';
 
   const monthlyTotalPaise = useMemo(
-    () =>
-      monthlyExpense?.months.reduce(
-        (total, month) => total + month.totalPaise,
-        0,
-      ) ?? 0,
+    () => monthlyExpense?.months.reduce((total, month) => total + month.totalPaise, 0) ?? 0,
     [monthlyExpense],
   );
   const selectedCategoryTotalPaise = useMemo(() => {
     const visibleCategories =
       categoryExpense?.categories.filter((category) =>
-        selectedCategory === 'all'
-          ? true
-          : category.normalizedName === selectedCategory,
+        selectedCategory === 'all' ? true : category.normalizedName === selectedCategory,
       ) ?? [];
 
     return visibleCategories.reduce(
       (categoryTotal, category) =>
         categoryTotal +
-        category.months.reduce(
-          (monthTotal, month) => monthTotal + month.totalPaise,
-          0,
-        ),
+        category.months.reduce((monthTotal, month) => monthTotal + month.totalPaise, 0),
       0,
     );
   }, [categoryExpense, selectedCategory]);
 
-  async function loadReports(
-    monthWindow: MonthlyExpenseWindow,
-    signal?: AbortSignal,
-  ) {
+  async function loadReports(monthWindow: MonthlyExpenseWindow, signal?: AbortSignal) {
     setIsLoading(true);
     setError('');
     setMonthlyExpense(null);
@@ -142,9 +125,7 @@ function ReportsPage() {
     } catch (requestError) {
       if (!signal?.aborted) {
         setError(
-          requestError instanceof Error
-            ? requestError.message
-            : 'Unable to load report data.',
+          requestError instanceof Error ? requestError.message : 'Unable to load report data.',
         );
       }
     } finally {
@@ -170,11 +151,7 @@ function ReportsPage() {
       }
     } catch (requestError) {
       if (!signal?.aborted) {
-        setTagError(
-          requestError instanceof Error
-            ? requestError.message
-            : 'Unable to load tags.',
-        );
+        setTagError(requestError instanceof Error ? requestError.message : 'Unable to load tags.');
       }
     } finally {
       if (!signal?.aborted) {
@@ -191,6 +168,7 @@ function ReportsPage() {
 
     if (isValidWindow) {
       setSelectedMonthWindow(monthWindow as MonthlyExpenseWindow);
+      setMonth('all');
     }
   }
 
@@ -198,18 +176,53 @@ function ReportsPage() {
     setSelectedCategory(value as ExpenseCategoryKey | 'all');
   }
 
+  const selectedKey = month === 'latest' ? categoryExpense?.months.at(-1)?.monthKey : month;
+  const mix =
+    categoryExpense && selectedKey !== 'all'
+      ? {
+          ...categoryExpense,
+          categories: categoryExpense.categories.map((c) => ({
+            ...c,
+            months: c.months.filter((m) => m.monthKey === selectedKey),
+          })),
+        }
+      : categoryExpense;
   return (
-    <section className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold uppercase text-[#f36f4e]">
-            SpendWise
-          </p>
-          <h2 className="mt-3 text-4xl font-bold text-zinc-950 sm:text-5xl">
-            My Reports
-          </h2>
-        </div>
-
+    <section className="report-page">
+      <header className="page-head">
+        <h1>Reports</h1>
+        <label className="pill">
+          <select
+            aria-label="Spending mix month"
+            value={selectedKey ?? ''}
+            onChange={(e) => setMonth(e.target.value)}
+          >
+            {!categoryExpense && <option value="">Loading…</option>}
+            {[...(categoryExpense?.months ?? [])].reverse().map((m) => (
+              <option key={m.monthKey} value={m.monthKey}>
+                {m.monthName}
+              </option>
+            ))}
+            <option value="all">{selectedWindowLabel}</option>
+          </select>
+        </label>
+      </header>
+      {error && (
+        <p role="alert" className="danger">
+          {error}
+        </p>
+      )}
+      <CategorySpendingDonut
+        data={mix}
+        isLoading={isLoading}
+        rangeLabel={
+          selectedKey === 'all'
+            ? selectedWindowLabel
+            : (categoryExpense?.months.find((m) => m.monthKey === selectedKey)?.monthName ?? '')
+        }
+      />
+      <div className="section-head">
+        <h2>Monthly trends</h2>
         <label className="relative inline-flex w-fit">
           <span className="sr-only">Report range</span>
           <CalendarDays
@@ -234,62 +247,39 @@ function ReportsPage() {
           />
         </label>
       </div>
-
-      {error ? (
-        <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {error}
-        </div>
-      ) : null}
-
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(250px,3fr)]">
-        <motion.section
-          className="min-w-0 rounded-lg border border-[#eadfd5] bg-white p-5 shadow-xl shadow-[#dfb49f]/15 sm:p-6"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, ease: 'easeOut' }}
-        >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h3 className="text-2xl font-bold text-zinc-950">
-                Monthly expense trend
-              </h3>
-              <p className="mt-1 text-sm text-zinc-500">
-                Total spending across all categories for the selected window.
-              </p>
-            </div>
-
-            <div className="inline-flex h-9 w-fit items-center gap-2 rounded-md bg-[#fff0eb] px-3 py-2 text-sm font-bold text-[#b1462d]">
-              <TrendingUp size={16} />
-              {formatInr(monthlyTotalPaise)}
-            </div>
+      <motion.section
+        className="min-w-0 rounded-lg border border-[#eadfd5] bg-white p-5 shadow-xl shadow-[#dfb49f]/15 sm:p-6"
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: 'easeOut' }}
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h3 className="text-2xl font-bold text-zinc-950">Monthly expense trend</h3>
+            <p className="mt-1 text-sm text-zinc-500">
+              Total spending across all categories for the selected window.
+            </p>
           </div>
 
-          {isLoading && !monthlyExpense ? (
-            <div className="mt-5 grid h-[260px] place-items-center rounded-lg bg-[#fbfaf7] text-sm text-zinc-500">
-              <span className="inline-flex items-center gap-2">
-                <Loader2 className="animate-spin" size={16} />
-                Loading trend...
-              </span>
-            </div>
-          ) : (
-            <div className="mt-5">
-              <YearlyExpenseLineChart data={monthlyExpense} />
-            </div>
-          )}
-        </motion.section>
+          <div className="inline-flex h-9 w-fit items-center gap-2 rounded-md bg-[#fff0eb] px-3 py-2 text-sm font-bold text-[#b1462d]">
+            <TrendingUp size={16} />
+            {formatInr(monthlyTotalPaise)}
+          </div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.28, ease: 'easeOut', delay: 0.04 }}
-        >
-          <CategorySpendingDonut
-            data={categoryExpense}
-            isLoading={isLoading}
-            rangeLabel={selectedWindowLabel}
-          />
-        </motion.div>
-      </div>
+        {isLoading && !monthlyExpense ? (
+          <div className="mt-5 grid h-[260px] place-items-center rounded-lg bg-[#fbfaf7] text-sm text-zinc-500">
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="animate-spin" size={16} />
+              Loading trend...
+            </span>
+          </div>
+        ) : (
+          <div className="mt-5">
+            <YearlyExpenseLineChart data={monthlyExpense} />
+          </div>
+        )}
+      </motion.section>
 
       <motion.section
         className="w-full rounded-lg border border-[#eadfd5] bg-white p-5 shadow-xl shadow-[#dfb49f]/15 sm:p-6"
@@ -299,9 +289,7 @@ function ReportsPage() {
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h3 className="text-2xl font-bold text-zinc-950">
-              Category expense trend
-            </h3>
+            <h3 className="text-2xl font-bold text-zinc-950">Category expense trend</h3>
             <p className="mt-1 text-sm text-zinc-500">
               Monthly spending split by category for the selected window.
             </p>
@@ -318,10 +306,7 @@ function ReportsPage() {
               >
                 <option value="all">All categories</option>
                 {categoryExpense?.categories.map((category) => (
-                  <option
-                    key={category.normalizedName}
-                    value={category.normalizedName}
-                  >
+                  <option key={category.normalizedName} value={category.normalizedName}>
                     {category.categoryName}
                   </option>
                 ))}
@@ -348,15 +333,13 @@ function ReportsPage() {
           </div>
         ) : (
           <div className="mt-5">
-            <CategoryExpenseLineChart
-              data={categoryExpense}
-              selectedCategory={selectedCategory}
-            />
+            <CategoryExpenseLineChart data={categoryExpense} selectedCategory={selectedCategory} />
           </div>
         )}
       </motion.section>
 
       <TagExpenseTrendReport
+        key={revision}
         isLoadingTags={isLoadingTags}
         monthWindow={selectedMonthWindow}
         rangeLabel={selectedWindowLabel}
@@ -365,6 +348,7 @@ function ReportsPage() {
       />
 
       <MonthlyTagReport
+        key={revision}
         isLoadingTags={isLoadingTags}
         tagError={tagError}
         tags={reportTags}

@@ -1,5 +1,6 @@
+import { acceptReceipt, account, available, isLocal, storageHelp } from './localReceipts';
 import { FileText, Pencil, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { changeBill } from './api';
 import { AreaArt } from './Artwork';
 import { Sheet } from './Controls';
@@ -73,7 +74,7 @@ function describeChange(b: Bill, change: Change) {
         path: b._id + '/receipt',
         text:
           (exists
-            ? 'Permanently delete the stored ' +
+            ? 'Remove the ' +
               (change.payment ? 'payment' : 'bill') +
               ' receipt' +
               (change.file ? ' and replace it with ' + change.file.name : '') +
@@ -89,6 +90,14 @@ function Confirm({ bill, change, close, saved }: Actions & { bill: Bill; change:
   const { title, message, path, text } = describeChange(bill, change);
   const payment = 'payment' in change ? change.payment : undefined;
   const file = change.kind === 'attachment' ? change.file : undefined;
+  const targets =
+    change.kind === 'deleteBill'
+      ? [bill, ...bill.payments]
+      : change.kind === 'clear'
+        ? bill.payments
+        : [payment ?? bill];
+  const retire = targets.flatMap((target) => (target.receipt ? [target.receipt] : []));
+  const legacy = retire.some((id) => !isLocal(id));
   function submit() {
     run(async () => {
       await changeBill(
@@ -99,6 +108,7 @@ function Confirm({ bill, change, close, saved }: Actions & { bill: Bill; change:
           paymentId: change.kind === 'attachment' ? payment?.requestId : undefined,
         },
         file,
+        retire,
       );
       saved(change.kind === 'deleteBill' ? undefined : bill._id, message);
     });
@@ -116,8 +126,19 @@ function Confirm({ bill, change, close, saved }: Actions & { bill: Bill; change:
         </strong>
       )}
       <p>{text}</p>
+      {legacy && (
+        <p className="late">
+          This permanently removes the server copy. Download it first if you need a backup.
+        </p>
+      )}
+      {retire.some(isLocal) && (
+        <small>
+          Removes the link and this browser’s copy. Other device copies and ZIP backups are unaffected.
+        </small>
+      )}
+      {file && <small>{storageHelp}</small>}
       <div className="confirm-actions">
-        <button type="button" className="outline" disabled={state.busy} onClick={close}>
+        <button type="button" className="bill-action" disabled={state.busy} onClick={close}>
           Cancel
         </button>
         {!state.stale && (
@@ -144,12 +165,38 @@ type ReceiptProps = {
 function ReceiptActions({ bill, payment, view, confirm }: ReceiptProps) {
   const id = (payment ?? bill).receipt;
   const kind = payment ? 'Payment receipt' : 'Bill receipt';
+  const [present, setPresent] = useState<boolean>();
+  useEffect(() => {
+    if (!id || !isLocal(id) || !view) return;
+    let active = true;
+    available(account(), id)
+      .then((ok) => {
+        if (active) setPresent(ok);
+      })
+      .catch(() => {
+        if (active) setPresent(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, !!view]);
   return (
     <div className="receipt-actions" role="group" aria-label={kind}>
       <span>
         <FileText size={16} aria-hidden="true" />
         {kind}
       </span>
+      <small>
+        {id && !isLocal(id)
+          ? 'Stored on server · Replacements stay on this device'
+          : id
+            ? present === false
+              ? 'Unavailable on this device · Restore a ZIP or replace'
+              : present
+                ? 'Saved in this browser'
+                : 'Device storage'
+            : 'New files stay on this device'}
+      </small>
       <div className="record-actions">
         {id && view && (
           <button type="button" onClick={() => view(id)}>
@@ -161,7 +208,7 @@ function ReceiptActions({ bill, payment, view, confirm }: ReceiptProps) {
           <input
             type="file"
             aria-label={(id ? 'Replace ' : 'Add ') + kind.toLowerCase()}
-            accept="image/jpeg,image/png,application/pdf"
+            accept={acceptReceipt}
             onChange={(e) => {
               const file = e.target.files?.[0];
               if (file) confirm({ kind: 'attachment', payment, file });

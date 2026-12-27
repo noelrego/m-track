@@ -4,6 +4,7 @@ import type { ExpenseItem } from '../expenses/expenses.types';
 export type JournalStatus = 'open' | 'completed';
 
 export interface JournalOption {
+  expenseCount?: number;
   id: string;
   name: string;
   status: JournalStatus;

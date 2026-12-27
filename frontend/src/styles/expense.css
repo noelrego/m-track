@@ -1,0 +1,308 @@
+.sheet.entry {
+  max-height: calc(100dvh - 16px - env(safe-area-inset-top));
+  width: min(100%, 460px);
+}
+.entry .sheet-inside {
+  display: flex;
+  flex-direction: column;
+  padding-inline: clamp(12px, 4vw, 20px);
+}
+.entry .sheet-inside header {
+  margin-bottom: 10px;
+  gap: 7px;
+}
+.entry .sheet-inside header h2 {
+  font-size: clamp(20px, 6.1vw, 27px);
+}
+.entry .sheet-body,
+.entry-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.entry-form {
+  gap: clamp(10px, 1.85dvh, 18px);
+}
+.entry-day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 28px;
+  padding: 0 10px;
+  height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.entry-day input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.entry-day input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.entry-day:focus-within {
+  outline: 2px solid var(--accent);
+}
+.amount-entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(62px, 11.5dvh, 120px);
+  font-size: clamp(46px, 14vw, 64px);
+  letter-spacing: -0.055em;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.amount-entry input:focus-visible {
+  outline: none;
+}
+.amount-entry:focus-within {
+  text-decoration: underline;
+  text-decoration-color: #e857402a;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 9px;
+}
+.amount-entry input {
+  min-width: 1ch;
+  max-width: 87%;
+  padding: 0;
+  letter-spacing: inherit;
+  font: inherit;
+  outline: 0;
+  caret-color: var(--accent);
+}
+.amount-entry input::placeholder {
+  color: #a39ba5;
+}
+.amount-entry:has(input:placeholder-shown) {
+  color: #a39ba5;
+}
+.category-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  gap: 8px 1px;
+  padding-bottom: 7px;
+}
+.category-picks button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  font-weight: 620;
+  font-size: clamp(11px, 3.1vw, 13px);
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.category-picks .symbol {
+  position: relative;
+  width: clamp(38px, 11vw, 49px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.category-picks button[aria-pressed='true'] .symbol {
+  background: var(--active, #434148);
+  color: white;
+  box-shadow:
+    inset 0 2px 4px #ffffff65,
+    0 4px 10px #0001;
+}
+.category-picks i {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 1px 6px #0002;
+}
+.category-picks i svg {
+  color: var(--active);
+  stroke-width: 3;
+  width: 14px;
+  height: 14px;
+}
+.entry-note,
+.extra-fields > button {
+  border-radius: 16px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: var(--field);
+  padding: 0 13px;
+  font-size: 15px;
+  min-height: 45px;
+  font-weight: 580;
+  min-width: 0;
+}
+
+.entry-note:focus-within {
+  box-shadow: 0 0 0 2px #f56d5466;
+}
+.extra-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.extra-fields:has(> :only-child) {
+  grid-template-columns: 1fr;
+}
+.extra-fields > button > :last-child {
+  margin-left: auto;
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(5px, 1dvh, 10px);
+  margin-top: auto;
+}
+.keypad button {
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  min-height: clamp(44px, 6.6dvh, 63px);
+  font-size: 26px;
+  font-weight: 590;
+  line-height: 1;
+  background: linear-gradient(150deg, #fffc, #ffffff55);
+  box-shadow:
+    inset 0 0 0 1px #fff,
+    0 4px 12px #7544560d;
+  user-select: none;
+}
+.keypad button:active {
+  background: #ffe0da;
+}
+.entry .entry-save {
+  width: 100%;
+  font-size: 18px;
+  min-height: 52px;
+  margin-top: auto;
+}
+.entry .keypad + .entry-save {
+  margin-top: 0;
+}
+.entry-form .line-row {
+  min-height: 60px;
+}
+.entry-form .picked-tag {
+  background: #eee6ff;
+  color: #563888;
+  border-radius: 28px;
+  padding: 6px 12px;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.entry-form .picked-journal {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.entry-form .picked-journal .symbol {
+  width: 30px;
+  height: 30px;
+}
+.entry-form .line-row .value {
+  color: var(--muted);
+  max-width: 54%;
+  font-size: 15px;
+}
+.tag-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.tag-choices button {
+  min-height: 42px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 15px;
+  padding: 7px 15px;
+  background: var(--field);
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.tag-choices [aria-pressed='true'] {
+  background: #27242c;
+  color: white;
+}
+.picker .sheet-body {
+  min-height: 140px;
+}
+.picker .line-row {
+  min-height: 69px;
+  font-size: 18px;
+}
+.picker .symbol {
+  width: 49px;
+  height: 49px;
+}
+.picker .line-row small {
+  font-size: 15px;
+}
+@media (max-width: 600px) {
+  .sheet.entry {
+    width: 100%;
+  }
+  .entry .sheet-inside {
+    min-height: calc(94dvh - env(safe-area-inset-top));
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 735px) {
+  .entry .sheet-inside::before {
+    margin-bottom: 5px;
+  }
+  .entry .sheet-inside header {
+    margin-bottom: 4px;
+  }
+  .entry-form {
+    gap: 9px;
+  }
+  .amount-entry {
+    min-height: 56px;
+    font-size: 42px;
+  }
+  .category-picks {
+    padding-bottom: 2px;
+  }
+  .entry .entry-save {
+    min-height: 46px;
+  }
+}
+@media (max-width: 365px) {
+  .entry-day {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  .entry-day > svg:last-of-type {
+    display: none;
+  }
+  .entry .round {
+    width: 36px;
+    height: 36px;
+  }
+  .entry .sheet-inside {
+    padding-inline: 12px;
+  }
+}

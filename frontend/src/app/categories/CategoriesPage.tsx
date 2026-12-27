@@ -1,19 +1,12 @@
+import { SymbolIcon } from '../../shared/components/Visuals';
+import { MoreLink } from '../navigation/MorePage';
+import { Ellipsis } from 'lucide-react';
+
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import {
-  FolderKanban,
-  Loader2,
-  Pencil,
-  Plus,
-  RefreshCcw,
-  Trash2,
-} from 'lucide-react';
-import {
-  apiFetch,
-  getApiErrorMessage,
-  readApiBody,
-} from '../../shared/api/api-client';
+
+import { Loader2, Pencil, Plus, RefreshCcw, Trash2 } from 'lucide-react';
+import { apiFetch, getApiErrorMessage, readApiBody } from '../../shared/api/api-client';
 import { ConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { Modal } from '../../shared/components/Modal';
 import { formatLocalDateTime } from '../../shared/utils/date';
@@ -43,9 +36,7 @@ interface CategoryPayload {
   sortOrder?: number;
 }
 
-type CategoryPayloadResult =
-  | { error: string; ok: false }
-  | { ok: true; payload: CategoryPayload };
+type CategoryPayloadResult = { error: string; ok: false } | { ok: true; payload: CategoryPayload };
 
 const emptyCategoryForm: CategoryFormState = {
   description: '',
@@ -70,11 +61,12 @@ function CategoriesPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingCategory, setEditingCategory] =
-    useState<CategoryResponse | null>(null);
+  const [editingCategory, setEditingCategory] = useState<CategoryResponse | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CategoryResponse | null>(null);
-  const [categoryForm, setCategoryForm] =
-    useState<CategoryFormState>(emptyCategoryForm);
+  const [categoryForm, setCategoryForm] = useState<CategoryFormState>(emptyCategoryForm);
+
+  const [query, setQuery] = useState('');
+  const [item, select] = useState<CategoryResponse | null>(null);
   const [pageError, setPageError] = useState('');
   const [formError, setFormError] = useState('');
 
@@ -159,9 +151,7 @@ function CategoriesPage() {
     const name = categoryForm.name.trim();
     const description = categoryForm.description.trim();
     const sortOrder =
-      categoryForm.sortOrder.trim() === ''
-        ? undefined
-        : Number(categoryForm.sortOrder);
+      categoryForm.sortOrder.trim() === '' ? undefined : Number(categoryForm.sortOrder);
 
     if (!name) {
       return { error: 'Category name is required.', ok: false };
@@ -203,9 +193,7 @@ function CategoriesPage() {
 
     try {
       const response = await apiFetch(
-        editingCategory
-          ? `/admin/categories/${editingCategory.id}`
-          : '/admin/categories',
+        editingCategory ? `/admin/categories/${editingCategory.id}` : '/admin/categories',
         {
           method: editingCategory ? 'PATCH' : 'POST',
           body: JSON.stringify(result.payload),
@@ -276,183 +264,91 @@ function CategoriesPage() {
     }
   }
 
+  const filtered = categories.filter((row) => !query || row.isActive === (query === 'Active'));
   return (
-    <section className="space-y-7">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold uppercase text-[#f36f4e]">
-            SpendWise
-          </p>
-          <h2 className="mt-3 text-4xl font-bold text-zinc-950 sm:text-5xl">
-            Categories
-          </h2>
-        </div>
-
+    <section className="manage-page">
+      <MoreLink />
+      <header className="page-head">
+        <h1>Categories</h1>
+        <button className="soft-btn" onClick={openCreateModal}>
+          <Plus size={17} />
+          New category
+        </button>
+      </header>
+      <div className="segmented" role="group" aria-label="Category status">
+        {['', 'Active', 'Inactive'].map((k) => (
+          <button key={k} onClick={() => setQuery(k)} aria-pressed={query === k}>
+            {k || 'All'}
+          </button>
+        ))}
+      </div>
+      <div className="section-head mt-3">
+        <small>{filtered.length} categories</small>
         <button
-          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#f36f4e] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-[#f36f4e]/20 transition hover:bg-[#dc5f42] sm:w-auto"
-          onClick={openCreateModal}
-          type="button"
+          className="round"
+          disabled={isLoading}
+          aria-label="Refresh categories"
+          onClick={() => loadCategories()}
         >
-          <Plus size={18} />
-          Create category
+          <RefreshCcw size={16} className={isLoading ? 'animate-spin' : ''} />
         </button>
       </div>
-
-      <div className="rounded-lg border border-[#eadfd5] bg-[#f7efe8] px-4 py-3 text-sm leading-6 text-zinc-600">
-        Manage expense categories used in the add expense flow and monthly
-        reports.
-      </div>
-
-      <AnimatePresence>
-        {pageError ? (
-          <motion.div
-            className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-          >
-            {pageError}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-
-      <div className="overflow-hidden rounded-lg border border-[#eadfd5] bg-white shadow-xl shadow-[#dfb49f]/15">
-        <div className="flex flex-col gap-3 border-b border-[#eadfd5] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-zinc-950">All categories</h3>
-            <p className="mt-1 text-sm text-zinc-500">
-              {categories.length}{' '}
-              {categories.length === 1 ? 'category' : 'categories'}
-            </p>
+      {pageError && (
+        <p role="alert" className="danger">
+          {pageError}
+        </p>
+      )}
+      {!filtered.length && !isLoading && (
+        <p className="empty">{query ? 'No matches.' : 'No categories yet.'}</p>
+      )}
+      {filtered.map((row) => (
+        <button key={row.id} className="line-row" onClick={() => select(row)}>
+          <SymbolIcon kind={row.name.toLowerCase()} text={row.name} />
+          <div className="line-copy">
+            <b>{row.name}</b>
+            <small className="truncate">
+              {row.description || 'Created ' + formatLocalDateTime(row.createdAt)}
+            </small>
           </div>
+          <small className="status-label" data-active={row.isActive}>
+            {row.isActive ? 'Active' : 'Inactive'}
+          </small>
+          <Ellipsis size={20} className="text-zinc-500" />
+        </button>
+      ))}
 
-          <button
-            aria-label="Refresh categories"
-            className="inline-flex items-center justify-center gap-2 rounded-md border border-zinc-200 bg-[#fbfaf7] px-3 py-2 text-sm font-semibold text-zinc-700 transition hover:border-[#f36f4e]/40 hover:text-[#f36f4e] disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isLoading}
-            onClick={() => loadCategories()}
-            title="Refresh categories"
-            type="button"
-          >
-            <RefreshCcw className={isLoading ? 'animate-spin' : ''} size={16} />
-            Refresh
-          </button>
-        </div>
-
-        <div className="max-h-[520px] overflow-auto">
-          <table className="min-w-[760px] w-full border-separate border-spacing-0 text-left">
-            <thead className="sticky top-0 z-10 bg-[#fbfaf7] text-xs uppercase text-zinc-400">
-              <tr>
-                <th className="border-b border-[#eadfd5] px-5 py-3 font-bold">
-                  Category
-                </th>
-                <th className="border-b border-[#eadfd5] px-5 py-3 font-bold">
-                  Created At
-                </th>
-                <th className="border-b border-[#eadfd5] px-5 py-3 font-bold">
-                  Status
-                </th>
-                <th className="border-b border-[#eadfd5] px-5 py-3 text-right font-bold">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#f1e8df] text-sm">
-              {isLoading ? (
-                <tr>
-                  <td className="px-5 py-10 text-center text-zinc-500" colSpan={4}>
-                    <span className="inline-flex items-center gap-2">
-                      <Loader2 className="animate-spin" size={16} />
-                      Loading categories...
-                    </span>
-                  </td>
-                </tr>
-              ) : categories.length ? (
-                categories.map((category) => (
-                  <tr
-                    className="transition hover:bg-[#fff7f1]"
-                    key={category.id}
-                  >
-                    <td className="px-5 py-4">
-                      <div className="inline-flex items-center gap-3">
-                        <span className="grid size-9 place-items-center rounded-md bg-[#f7efe8] text-[#f36f4e]">
-                          <FolderKanban size={16} />
-                        </span>
-                        <span>
-                          <span className="block font-semibold text-zinc-950">
-                            {category.name}
-                          </span>
-                          {category.description ? (
-                            <span className="mt-1 block max-w-md truncate text-xs text-zinc-500">
-                              {category.description}
-                            </span>
-                          ) : null}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 text-zinc-500">
-                      {formatLocalDateTime(category.createdAt)}
-                    </td>
-                    <td className="px-5 py-4">
-                      <span
-                        className={
-                          category.isActive
-                            ? 'inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700'
-                            : 'inline-flex rounded-full bg-zinc-100 px-3 py-1 text-xs font-bold text-zinc-500'
-                        }
-                      >
-                        {category.isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          aria-label={`Edit ${category.name}`}
-                          className="grid size-9 place-items-center rounded-md border border-zinc-200 bg-white text-zinc-500 transition hover:border-[#f36f4e]/40 hover:text-[#f36f4e]"
-                          onClick={() => openEditModal(category)}
-                          title="Edit category"
-                          type="button"
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          aria-label={`Delete ${category.name}`}
-                          className="grid size-9 place-items-center rounded-md border border-rose-100 bg-rose-50 text-rose-500 transition hover:border-rose-200 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
-                          disabled={!category.isActive}
-                          onClick={() => setDeleteTarget(category)}
-                          title={
-                            category.isActive
-                              ? 'Delete category'
-                              : 'Category is inactive'
-                          }
-                          type="button"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td className="px-5 py-12 text-center" colSpan={4}>
-                    <div className="mx-auto grid size-12 place-items-center rounded-md bg-[#f7efe8] text-[#f36f4e]">
-                      <FolderKanban size={20} />
-                    </div>
-                    <p className="mt-3 text-sm font-semibold text-zinc-800">
-                      No categories yet
-                    </p>
-                    <p className="mt-1 text-sm text-zinc-500">
-                      Create your first category for expense tracking.
-                    </p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
+      <Modal title="Category details" isOpen={!!item} onClose={() => select(null)}>
+        {item && (
+          <div className="break-words">
+            <h3>{item.name}</h3>
+            <p>{item.description}</p>
+            <small>Created {formatLocalDateTime(item.createdAt)}</small>
+            <div className="actions mt-6 justify-between">
+              <button
+                className="pill danger"
+                disabled={!item.isActive}
+                onClick={() => {
+                  setDeleteTarget(item);
+                  select(null);
+                }}
+              >
+                <Trash2 size={17} />
+                Delete category
+              </button>
+              <button
+                className="primary-btn"
+                onClick={() => {
+                  openEditModal(item);
+                  select(null);
+                }}
+              >
+                <Pencil size={17} />
+                Edit category
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
       <Modal
         description="Categories become the main grouping for expenses and reports."
         isOpen={isFormOpen}
@@ -461,9 +357,7 @@ function CategoriesPage() {
       >
         <form className="space-y-5" onSubmit={handleSubmit}>
           <label className="block">
-            <span className="text-sm font-semibold text-zinc-800">
-              Category name
-            </span>
+            <span className="text-sm font-semibold text-zinc-800">Category name</span>
             <input
               className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
               maxLength={60}
@@ -475,15 +369,11 @@ function CategoriesPage() {
           </label>
 
           <label className="block">
-            <span className="text-sm font-semibold text-zinc-800">
-              Description
-            </span>
+            <span className="text-sm font-semibold text-zinc-800">Description</span>
             <textarea
               className="mt-2 min-h-24 w-full resize-none rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
               maxLength={240}
-              onChange={(event) =>
-                updateFormField('description', event.target.value)
-              }
+              onChange={(event) => updateFormField('description', event.target.value)}
               placeholder="Daily essentials like food and groceries"
               value={categoryForm.description}
             />
@@ -491,16 +381,12 @@ function CategoriesPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="text-sm font-semibold text-zinc-800">
-                Sort order
-              </span>
+              <span className="text-sm font-semibold text-zinc-800">Sort order</span>
               <input
                 className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
                 min={0}
                 max={1000}
-                onChange={(event) =>
-                  updateFormField('sortOrder', event.target.value)
-                }
+                onChange={(event) => updateFormField('sortOrder', event.target.value)}
                 placeholder="10"
                 type="number"
                 value={categoryForm.sortOrder}
@@ -510,19 +396,13 @@ function CategoriesPage() {
             {editingCategory ? (
               <label className="flex items-center justify-between gap-4 rounded-md border border-zinc-200 bg-white px-4 py-3">
                 <span>
-                  <span className="block text-sm font-semibold text-zinc-800">
-                    Active
-                  </span>
-                  <span className="mt-1 block text-xs text-zinc-500">
-                    Show in expense forms
-                  </span>
+                  <span className="block text-sm font-semibold text-zinc-800">Active</span>
+                  <span className="mt-1 block text-xs text-zinc-500">Show in expense forms</span>
                 </span>
                 <input
                   checked={categoryForm.isActive}
                   className="size-5 accent-[#f36f4e]"
-                  onChange={(event) =>
-                    updateFormField('isActive', event.target.checked)
-                  }
+                  onChange={(event) => updateFormField('isActive', event.target.checked)}
                   type="checkbox"
                 />
               </label>

@@ -1,23 +1,15 @@
+import { MoreLink } from '../navigation/MorePage';
+import { Search, ChevronRight } from 'lucide-react';
+
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import {
-  Loader2,
-  Pencil,
-  Plus,
-  RefreshCcw,
-  UserRound,
-  UserX,
-} from 'lucide-react';
+
+import { Loader2, Pencil, Plus, RefreshCcw, UserX } from 'lucide-react';
 import type { FeatureSettings } from '../../common/features';
 import { useAuthStore } from '../store/auth.store';
 import { FeatureAccess } from './FeatureAccess';
 import { UserRole } from '../../common';
-import {
-  apiFetch,
-  getApiErrorMessage,
-  readApiBody,
-} from '../../shared/api/api-client';
+import { apiFetch, getApiErrorMessage, readApiBody } from '../../shared/api/api-client';
 import { ConfirmDialog } from '../../shared/components/ConfirmDialog';
 import { Modal } from '../../shared/components/Modal';
 import { formatLocalDateTime } from '../../shared/utils/date';
@@ -64,9 +56,7 @@ interface UserPayload {
   username: string;
 }
 
-type UserPayloadResult =
-  | { error: string; ok: false }
-  | { ok: true; payload: Partial<UserPayload> };
+type UserPayloadResult = { error: string; ok: false } | { ok: true; payload: Partial<UserPayload> };
 
 const emptyUserForm: UserFormState = {
   changes: {},
@@ -93,13 +83,12 @@ function getStatusLabel(status: UserStatus) {
 
 function sortUsers(users: AdminUserResponse[]) {
   return [...users].sort(
-    (first, second) =>
-      new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime(),
+    (first, second) => new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime(),
   );
 }
 
 function UsersPage() {
-  const currentUser = useAuthStore(state => state.user);
+  const currentUser = useAuthStore((state) => state.user);
   const catalog = currentUser?.featureCatalog ?? [];
   const [users, setUsers] = useState<AdminUserResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -107,9 +96,11 @@ function UsersPage() {
   const [isDeactivating, setIsDeactivating] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<AdminUserResponse | null>(null);
-  const [deactivateTarget, setDeactivateTarget] =
-    useState<AdminUserResponse | null>(null);
+  const [deactivateTarget, setDeactivateTarget] = useState<AdminUserResponse | null>(null);
   const [userForm, setUserForm] = useState<UserFormState>(emptyUserForm);
+
+  const [query, setQuery] = useState('');
+  const [item, select] = useState<AdminUserResponse | null>(null);
   const [pageError, setPageError] = useState('');
   const [formError, setFormError] = useState('');
 
@@ -275,9 +266,7 @@ function UsersPage() {
       setUsers((currentUsers) =>
         sortUsers(
           editingUser
-            ? currentUsers.map((user) =>
-                user.id === savedUser.id ? savedUser : user,
-              )
+            ? currentUsers.map((user) => (user.id === savedUser.id ? savedUser : user))
             : [savedUser, ...currentUsers],
         ),
       );
@@ -301,10 +290,9 @@ function UsersPage() {
     setPageError('');
 
     try {
-      const response = await apiFetch(
-        `/admin/users/${deactivateTarget.id}/deactivate`,
-        { method: 'PATCH' },
-      );
+      const response = await apiFetch(`/admin/users/${deactivateTarget.id}/deactivate`, {
+        method: 'PATCH',
+      });
       const data = await readApiBody(response);
 
       if (!response.ok) {
@@ -315,11 +303,7 @@ function UsersPage() {
       const updatedUser = data as AdminUserResponse;
 
       setUsers((currentUsers) =>
-        sortUsers(
-          currentUsers.map((user) =>
-            user.id === updatedUser.id ? updatedUser : user,
-          ),
-        ),
+        sortUsers(currentUsers.map((user) => (user.id === updatedUser.id ? updatedUser : user))),
       );
       setDeactivateTarget(null);
     } catch {
@@ -329,190 +313,123 @@ function UsersPage() {
     }
   }
 
+  const filtered = users.filter((row) =>
+    [getUserName(row), row.username, row.emailId]
+      .join(' ')
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
   return (
-    <section className="space-y-7">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-semibold uppercase text-[#f36f4e]">
-            SpendWise
-          </p>
-          <h2 className="mt-3 text-4xl font-bold text-zinc-950 sm:text-5xl">
-            User
-          </h2>
-        </div>
-
+    <section className="manage-page">
+      <MoreLink />
+      <header className="page-head">
+        <h1>Users</h1>
+        <button className="soft-btn" onClick={openCreateModal}>
+          <Plus size={17} />
+          New user
+        </button>
+      </header>
+      <label className="search-box">
+        <Search size={19} />
+        <input
+          type="search"
+          aria-label="Search users"
+          placeholder="Search users"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      </label>
+      <div className="section-head mt-3">
+        <small>{filtered.length} accounts</small>
         <button
-          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#f36f4e] px-4 py-3 text-sm font-bold text-white shadow-lg shadow-[#f36f4e]/20 transition hover:bg-[#dc5f42] sm:w-auto"
-          onClick={openCreateModal}
-          type="button"
+          className="round"
+          disabled={isLoading}
+          aria-label="Refresh users"
+          onClick={() => loadUsers()}
         >
-          <Plus size={18} />
-          Create user
+          <RefreshCcw size={16} className={isLoading ? 'animate-spin' : ''} />
         </button>
       </div>
-
-      <div className="rounded-lg border border-[#eadfd5] bg-[#f7efe8] px-4 py-3 text-sm leading-6 text-zinc-600">
-        Choose House construction and AI Assist separately for each account. The root admin always has both.
-      </div>
-
-      <AnimatePresence>
-        {pageError ? (
-          <motion.div
-            className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-          >
-            {pageError}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-
-      <div className="overflow-hidden rounded-lg border border-[#eadfd5] bg-white shadow-xl shadow-[#dfb49f]/15">
-        <div className="flex flex-col gap-3 border-b border-[#eadfd5] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-zinc-950">All users</h3>
-            <p className="mt-1 text-sm text-zinc-500">
-              {users.length} {users.length === 1 ? 'user' : 'users'}
-            </p>
+      {pageError && (
+        <p role="alert" className="danger">
+          {pageError}
+        </p>
+      )}
+      {!filtered.length && !isLoading && (
+        <p className="empty">{query ? 'No matches.' : 'No users yet.'}</p>
+      )}
+      {filtered.map((row) => (
+        <button key={row.id} className="line-row" onClick={() => select(row)}>
+          <span className="avatar">
+            {getUserName(row)
+              .split(' ')
+              .slice(0, 2)
+              .map((word) => word[0])
+              .join('')
+              .toUpperCase()}
+          </span>
+          <div className="line-copy">
+            <b>{getUserName(row)}</b>
+            <small className="truncate">
+              {row.isRootAdmin ? 'Root admin' : getRoleLabel(row.role)}
+            </small>
           </div>
-
-          <button
-            aria-label="Refresh users"
-            className="inline-flex items-center justify-center gap-2 rounded-md border border-zinc-200 bg-[#fbfaf7] px-3 py-2 text-sm font-semibold text-zinc-700 transition hover:border-[#f36f4e]/40 hover:text-[#f36f4e] disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isLoading}
-            onClick={() => loadUsers()}
-            title="Refresh users"
-            type="button"
-          >
-            <RefreshCcw className={isLoading ? 'animate-spin' : ''} size={16} />
-            Refresh
-          </button>
-        </div>
-
-        <div className="max-h-[520px] overflow-auto">
-          <table className="block w-full border-separate border-spacing-0 text-left md:table md:min-w-[760px]">
-            <thead className="hidden md:table-header-group sticky top-0 z-10 bg-[#fbfaf7] text-xs uppercase text-zinc-400">
-              <tr>
-                <th className="border-b border-[#eadfd5] px-5 py-3 font-bold">
-                  Name
-                </th>
-                <th className="border-b border-[#eadfd5] px-5 py-3 font-bold">
-                  Role
-                </th>
-                <th className="border-b border-[#eadfd5] px-5 py-3 font-bold">
-                  Status
-                </th>
-                <th className="border-b border-[#eadfd5] px-5 py-3 font-bold">
-                  Created At
-                </th>
-                <th className="border-b border-[#eadfd5] px-5 py-3 text-right font-bold">
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="block md:table-row-group divide-y divide-[#f1e8df] text-sm">
-              {isLoading ? (
-                <tr>
-                  <td className="px-5 py-10 text-center text-zinc-500" colSpan={5}>
-                    <span className="inline-flex items-center gap-2">
-                      <Loader2 className="animate-spin" size={16} />
-                      Loading users...
-                    </span>
-                  </td>
-                </tr>
-              ) : users.length ? (
-                users.map((user) => (
-                  <tr className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-4 transition hover:bg-[#fff7f1] md:table-row md:p-0" key={user.id}>
-                    <td className="md:px-5 md:py-4">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span className="hidden size-9 shrink-0 place-items-center rounded-md bg-[#f7efe8] md:grid text-[#f36f4e]">
-                          <UserRound size={16} />
-                        </span>
-                        <span className="min-w-0 [overflow-wrap:anywhere]">
-                          <span className="block font-semibold text-zinc-950">
-                            {getUserName(user)}
-                          </span>
-                          <span className="mt-1 block text-xs text-zinc-500">
-                            @{user.username}
-                          </span>
-                        </span>
-                      </div>
-                    </td>
-                    <td className="row-start-2 text-zinc-600 md:px-5 md:py-4">
-                      {user.isRootAdmin ? 'Root admin' : getRoleLabel(user.role)}
-                      <span className="mt-1 block max-w-52 text-xs leading-5 text-zinc-600">
-                        {user.isRootAdmin ? 'All features · Always on' : catalog.filter(feature => user.featureAccess?.[feature.key])
-                          .map(feature => feature.label).join(' · ') || 'No optional features'}
-                      </span>
-                    </td>
-                    <td className="col-start-2 row-start-1 text-right md:px-5 md:py-4 md:text-left">
-                      <span
-                        className={
-                          user.status === UserStatus.Active
-                            ? 'inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700'
-                            : 'inline-flex rounded-full bg-zinc-100 px-3 py-1 text-xs font-bold text-zinc-500'
-                        }
-                      >
-                        {getStatusLabel(user.status)}
-                      </span>
-                    </td>
-                    <td className="col-span-2 row-start-3 text-xs text-zinc-500 md:px-5 md:py-4 md:text-sm">
-                      <span className="md:hidden">Created </span>
-                      {formatLocalDateTime(user.createdAt)}
-                    </td>
-                    <td className="col-start-2 row-start-2 md:px-5 md:py-4">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          aria-label={`Edit ${getUserName(user)}`}
-                          className="grid size-11 place-items-center rounded-md border border-zinc-200 bg-white text-zinc-500 md:size-9 transition hover:border-[#f36f4e]/40 hover:text-[#f36f4e] disabled:cursor-not-allowed disabled:opacity-50"
-                          disabled={user.isRootAdmin}
-                          onClick={() => openEditModal(user)}
-                          title={user.isRootAdmin ? 'Root admin' : 'Edit user'}
-                          type="button"
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          aria-label={`Deactivate ${getUserName(user)}`}
-                          className="grid size-11 place-items-center rounded-md border md:size-9 border-rose-100 bg-rose-50 text-rose-500 transition hover:border-rose-200 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
-                          disabled={
-                            user.isRootAdmin || user.status !== UserStatus.Active
-                          }
-                          onClick={() => setDeactivateTarget(user)}
-                          title={
-                            user.isRootAdmin || user.status !== UserStatus.Active
-                              ? 'Deactivate unavailable'
-                              : 'Deactivate user'
-                          }
-                          type="button"
-                        >
-                          <UserX size={15} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td className="px-5 py-12 text-center" colSpan={5}>
-                    <div className="mx-auto grid size-12 place-items-center rounded-md bg-[#f7efe8] text-[#f36f4e]">
-                      <UserRound size={20} />
-                    </div>
-                    <p className="mt-3 text-sm font-semibold text-zinc-800">
-                      No users yet
-                    </p>
-                    <p className="mt-1 text-sm text-zinc-500">
-                      Create your first user to start onboarding.
-                    </p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
+          <small className="status-label" data-active={row.status === UserStatus.Active}>
+            {getStatusLabel(row.status)}
+          </small>
+          <ChevronRight size={20} className="text-zinc-500" />
+        </button>
+      ))}
+      <p className="muted mt-6">
+        Edit an account to manage access to House construction and AI Assist.
+      </p>
+      <Modal title="User details" isOpen={!!item} onClose={() => select(null)}>
+        {item && (
+          <div className="break-words">
+            <h3>{getUserName(item)}</h3>
+            <p>
+              @{item.username} · {item.emailId}
+            </p>
+            <p>
+              {item.isRootAdmin ? 'Root admin' : getRoleLabel(item.role)} ·{' '}
+              {getStatusLabel(item.status)}
+            </p>
+            <p>
+              {item.isRootAdmin
+                ? 'All features · Always on'
+                : catalog
+                    .filter((f) => item.featureAccess?.[f.key])
+                    .map((f) => f.label)
+                    .join(' · ') || 'No optional features'}
+            </p>
+            <small>Created {formatLocalDateTime(item.createdAt)}</small>
+            <div className="actions mt-6 justify-between">
+              <button
+                className="pill danger"
+                disabled={item.isRootAdmin || item.status !== UserStatus.Active}
+                onClick={() => {
+                  setDeactivateTarget(item);
+                  select(null);
+                }}
+              >
+                <UserX size={17} />
+                Deactivate user
+              </button>
+              <button
+                className="primary-btn"
+                disabled={item.isRootAdmin}
+                onClick={() => {
+                  openEditModal(item);
+                  select(null);
+                }}
+              >
+                <Pencil size={17} />
+                Edit user
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
       <Modal
         description="Choose a role, sign-in details and feature access."
         isOpen={isFormOpen}
@@ -522,16 +439,12 @@ function UsersPage() {
         <form className="space-y-5" onSubmit={handleSubmit}>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="text-sm font-semibold text-zinc-800">
-                Username
-              </span>
+              <span className="text-sm font-semibold text-zinc-800">Username</span>
               <input
                 autoComplete="username"
                 className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
                 maxLength={40}
-                onChange={(event) =>
-                  updateFormField('username', event.target.value)
-                }
+                onChange={(event) => updateFormField('username', event.target.value)}
                 placeholder="jane.user"
                 required
                 value={userForm.username}
@@ -542,9 +455,7 @@ function UsersPage() {
               <span className="text-sm font-semibold text-zinc-800">Role</span>
               <select
                 className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
-                onChange={(event) =>
-                  updateFormField('role', event.target.value as UserRole)
-                }
+                onChange={(event) => updateFormField('role', event.target.value as UserRole)}
                 value={userForm.role}
               >
                 <option value={UserRole.User}>User</option>
@@ -569,32 +480,24 @@ function UsersPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="text-sm font-semibold text-zinc-800">
-                First name
-              </span>
+              <span className="text-sm font-semibold text-zinc-800">First name</span>
               <input
                 autoComplete="given-name"
                 className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
                 maxLength={80}
-                onChange={(event) =>
-                  updateFormField('firstName', event.target.value)
-                }
+                onChange={(event) => updateFormField('firstName', event.target.value)}
                 placeholder="Jane"
                 value={userForm.firstName}
               />
             </label>
 
             <label className="block">
-              <span className="text-sm font-semibold text-zinc-800">
-                Last name
-              </span>
+              <span className="text-sm font-semibold text-zinc-800">Last name</span>
               <input
                 autoComplete="family-name"
                 className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
                 maxLength={80}
-                onChange={(event) =>
-                  updateFormField('lastName', event.target.value)
-                }
+                onChange={(event) => updateFormField('lastName', event.target.value)}
                 placeholder="User"
                 value={userForm.lastName}
               />
@@ -603,17 +506,13 @@ function UsersPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="text-sm font-semibold text-zinc-800">
-                Password
-              </span>
+              <span className="text-sm font-semibold text-zinc-800">Password</span>
               <input
                 autoComplete={editingUser ? 'new-password' : 'new-password'}
                 className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
                 maxLength={128}
                 minLength={editingUser ? undefined : 8}
-                onChange={(event) =>
-                  updateFormField('password', event.target.value)
-                }
+                onChange={(event) => updateFormField('password', event.target.value)}
                 placeholder="Enter password"
                 required={!editingUser}
                 type="password"
@@ -622,17 +521,13 @@ function UsersPage() {
             </label>
 
             <label className="block">
-              <span className="text-sm font-semibold text-zinc-800">
-                Confirm password
-              </span>
+              <span className="text-sm font-semibold text-zinc-800">Confirm password</span>
               <input
                 autoComplete="new-password"
                 className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
                 maxLength={128}
                 minLength={editingUser ? undefined : 8}
-                onChange={(event) =>
-                  updateFormField('confirmPassword', event.target.value)
-                }
+                onChange={(event) => updateFormField('confirmPassword', event.target.value)}
                 placeholder="Confirm password"
                 required={!editingUser}
                 type="password"
@@ -679,11 +574,7 @@ function UsersPage() {
 
       <ConfirmDialog
         confirmLabel="Deactivate user"
-        description={
-          deactivateTarget
-            ? `Deactivate "${getUserName(deactivateTarget)}"?`
-            : ''
-        }
+        description={deactivateTarget ? `Deactivate "${getUserName(deactivateTarget)}"?` : ''}
         isLoading={isDeactivating}
         isOpen={Boolean(deactivateTarget)}
         onClose={() => {

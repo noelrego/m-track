@@ -1,75 +1,49 @@
-import { AnimatePresence, motion } from 'framer-motion';
-import { LogOut } from 'lucide-react';
 import { useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { useAuthStore } from '../store/auth.store';
 import { DesktopSidebar } from '../navigation/DesktopSidebar';
 import { MobileTopBar } from '../navigation/MobileTopBar';
+import { AddExpenseModal } from '../home/AddExpenseModal';
 
-function AppShell() {
-  const location = useLocation();
+type QuickAdd = { open: boolean; setOpen: (open: boolean) => void; revision: number };
+export function useQuickAdd() {
+  return useOutletContext<QuickAdd>() ?? { open: false, setOpen: () => {}, revision: 0 };
+}
+
+export default function AppShell() {
+  const { pathname } = useLocation();
   const navigate = useNavigate();
-  const user = useAuthStore((state) => state.user);
-  const clearUser = useAuthStore((state) => state.clearUser);
+  const user = useAuthStore((s) => s.user);
+  const clearUser = useAuthStore((s) => s.clearUser);
+  const [open, setOpen] = useState(false);
+  const [revision, refresh] = useState(0);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  function handleLogout() {
-    if (isLoggingOut) {
-      return;
-    }
-
+  function onLogout() {
     setIsLoggingOut(true);
     clearUser();
-    navigate('/login', {
-      replace: true,
-      state: { fromLogout: true },
-    });
+    navigate('/login', { replace: true, state: { fromLogout: true } });
   }
-
+  const nav = { user, onLogout, isLoggingOut };
   return (
-    <main className="h-dvh overflow-hidden bg-[#e7a083] pb-[calc(4rem+env(safe-area-inset-bottom))] text-zinc-950 md:p-3 lg:p-5">
-      <div className="mx-auto flex h-full w-full max-w-[1480px] overflow-hidden md:rounded-[24px] bg-[#fbfaf7] shadow-2xl shadow-[#a96049]/25">
-        <DesktopSidebar
-          isLoggingOut={isLoggingOut}
-          user={user}
-          onLogout={handleLogout}
-        />
-
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#fbfaf7]">
-          <MobileTopBar
-            isLoggingOut={isLoggingOut}
-            user={user}
-            onLogout={handleLogout}
-          />
-
-          <div key={location.pathname === '/house' ? 'house' : 'daily'} className={'min-h-0 flex-1 overflow-y-auto ' + (location.pathname === '/house' ? 'house-scroll' : 'px-5 py-7 sm:px-8 lg:px-16 lg:py-14 xl:px-20')}>
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={location.pathname}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.22, ease: 'easeOut' }}
-                className="min-h-full"
-              >
-                <Outlet />
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </section>
-      </div>
-
-      <button
-        className="sr-only"
-        disabled={isLoggingOut}
-        onClick={handleLogout}
-        type="button"
-        aria-label="Sign out"
+    <main className="workspace">
+      <DesktopSidebar {...nav} />
+      <section
+        key={pathname}
+        className={'workspace-scroll' + (pathname === '/house' ? ' house-scroll' : '')}
       >
-        <LogOut size={16} />
-      </button>
+        <div className="page">
+          <Outlet context={{ open, setOpen, revision } satisfies QuickAdd} />
+        </div>
+      </section>
+      <MobileTopBar {...nav} onAdd={() => setOpen(true)} />
+      {open && pathname !== '/expenses' && (
+        <AddExpenseModal
+          isOpen
+          onClose={() => setOpen(false)}
+          onCreated={() => refresh((n) => n + 1)}
+        />
+      )}
     </main>
   );
 }
-
-export default AppShell;
