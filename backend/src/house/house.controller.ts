@@ -18,8 +18,8 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { AuthenticatedRequest } from '../common';
+import { ApiBearerAuth, ApiForbiddenResponse, ApiTags } from '@nestjs/swagger';
+import { AuthenticatedRequest, RequireFeature } from '../common';
 import { BillDto, BudgetDto, PaymentDto, StageDto } from './house.dto';
 import { HouseService, Upload } from './house.service';
 
@@ -50,6 +50,8 @@ const BillFiles = FileFieldsInterceptor(
 
 @ApiTags('House construction')
 @ApiBearerAuth()
+@ApiForbiddenResponse({ description: 'House construction is disabled for this account.' })
+@RequireFeature('houseConstruction')
 @Controller('house')
 export class HouseController {
   constructor(private readonly house: HouseService) {}

@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectModel } from '@nestjs/mongoose';
 import { compare, hash } from 'bcryptjs';
 import { Model } from 'mongoose';
+import { effectiveAccess, featureCatalog } from '../common/feature-access';
 import { AppLogger } from '../common';
 import type { JwtPayload, LoginDto, LoginResponseDto, LoginUserDto } from '../common';
 import { User, UserDocument, UserRole, UserStatus } from '../schemas/auth.schema';
@@ -190,6 +191,9 @@ export class AuthService {
 
   private toLoginUser(user: UserDocument): LoginUserDto {
     return {
+      id: user.id,
+      featureAccess: effectiveAccess(user),
+      ...(user.role === UserRole.Admin ? { featureCatalog } : {}),
       username: user.username,
       emailId: user.emailId,
       firstName: user.firstName,

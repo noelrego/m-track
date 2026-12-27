@@ -17,7 +17,8 @@
     "test": "jest",
     "test:journals": "npm run build && node test/spending-journals.integration.cjs",
     "test:watch": "jest --watch",
-    "test:house": "npm run build && node test/house.integration.cjs"
+    "test:house": "npm run build && node test/house.integration.cjs",
+    "test:access": "npm run build && node test/access-preview.cjs && node test/feature-access.integration.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.21",

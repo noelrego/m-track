@@ -17,6 +17,8 @@ import {
   Sparkles,
   WalletCards,
 } from 'lucide-react';
+import { hasFeature } from '../../common/features';
+import { useAuthStore } from '../store/auth.store';
 import { ExpenseCategoryKey } from '../../common';
 import {
   apiFetch,
@@ -108,6 +110,7 @@ async function fetchApi<T>(path: string, signal?: AbortSignal): Promise<T> {
 }
 
 function HomePage() {
+  const showAi = useAuthStore(state => hasFeature(state.user, 'aiAssist'));
   const [dashboardData, setDashboardData] =
     useState<DashboardData>(emptyDashboardData);
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
@@ -205,7 +208,7 @@ function HomePage() {
             <Plus size={14} />
             Add expense
           </button>
-          <Link
+          {showAi && <Link
             aria-label="AI Assist"
             className="inline-flex size-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#eadfd5] bg-white text-xs font-bold text-zinc-600 transition hover:border-[#66bfb6]/60 hover:text-[#287d74] sm:h-9 sm:w-auto sm:rounded-md sm:px-3"
             title="AI Assist"
@@ -213,7 +216,7 @@ function HomePage() {
           >
             <Sparkles size={14} />
             <span className="hidden sm:inline">AI Assist</span>
-          </Link>
+          </Link>}
           <Link
             aria-label="Expenses"
             className="inline-flex size-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#eadfd5] bg-white text-xs font-bold text-zinc-600 transition hover:border-[#f36f4e]/40 hover:text-[#f36f4e] sm:h-9 sm:w-auto sm:rounded-md sm:px-3"

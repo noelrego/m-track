@@ -1,7 +1,9 @@
 import { Body, Controller, Post, Req } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiOkResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiTooManyRequestsResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -9,6 +11,7 @@ import {
 import {
   AiAssistExpenseDraftResponseDto,
   AuthenticatedRequest,
+  RequireFeature,
   CreateAiAssistExpenseDraftDto,
 } from '../common';
 import { AiAssistService } from './aiassist.service';
@@ -16,6 +19,7 @@ import { AiAssistService } from './aiassist.service';
 @ApiTags('AI Assist')
 @ApiBearerAuth()
 @ApiUnauthorizedResponse({ description: 'JWT token is missing or invalid.' })
+@RequireFeature('aiAssist')
 @Controller('aiassist')
 export class AiAssistController {
   constructor(private readonly aiAssistService: AiAssistService) {}
@@ -26,7 +30,9 @@ export class AiAssistController {
     description:
       'Calls OpenRouter with the current user categories, tags, and assistant text, then returns an AI-prepared expense draft.',
   })
-  @ApiOkResponse({
+  @ApiForbiddenResponse({ description: 'AI Assist is disabled for this account.' })
+  @ApiTooManyRequestsResponse({ description: 'Daily AI Assist limit reached.' })
+  @ApiCreatedResponse({
     description: 'Expense draft prepared successfully.',
     type: AiAssistExpenseDraftResponseDto,
   })

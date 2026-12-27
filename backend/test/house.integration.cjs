@@ -26,6 +26,7 @@ async function main() {
   const connection = app.get(getConnectionToken());
   try {
     await app.init();
+    assert.equal(connection.name, database);
     const users = app.get(getModelToken('User'));
     const categories = app.get(getModelToken('Category'));
     const expenses = app.get(getModelToken('Expense'));
@@ -35,6 +36,7 @@ async function main() {
       firstName: 'Test',
       passwordHash: 'unused-test-hash',
       role: 'user',
+      featureAccess: { houseConstruction: true },
     });
     const admin = await users.create({
       username: 'houseadmin',
@@ -129,6 +131,24 @@ async function main() {
         { area: 'water', detail: 'Borewell', type: 'materials', amountPaise: 4000000 },
       ],
     };
+    // Revocation applies to the original token and never deletes project data.
+    const beforeRevoke = await read();
+    const grants = (enabled) => call('patch', '/admin/users/' + user.id,
+      { featureAccess: { houseConstruction: enabled } }, adminToken).expect(200);
+    await grants(false);
+    await call('get', '/house').expect(403);
+    await call('patch', '/house/budget', { budgetPaise: 1 }).expect(403);
+    await call('patch', '/house/stage', { stage: 'water', progress: 0 }).expect(403);
+    await upload(create, split).expect(403);
+    await upload(paymentPath, upi).expect(403);
+    for (const id of [closed.receipt, ...closed.payments.map(p => p.receipt)]) {
+      await call('get', '/house/receipts/' + id).expect(403);
+    }
+    await grants(true);
+    assert.deepEqual(await read(), beforeRevoke);
+    for (const id of [closed.receipt, ...closed.payments.map(p => p.receipt)]) {
+      assert.deepEqual((await call('get', '/house/receipts/' + id).expect(200)).body, pdf);
+    }
     const other = (await call('post', create, split).expect(201)).body._id;
     const results = await Promise.all(
       [1, 2].map(() =>

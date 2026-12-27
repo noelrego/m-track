@@ -9,6 +9,9 @@ import {
   UserRound,
   UserX,
 } from 'lucide-react';
+import type { FeatureSettings } from '../../common/features';
+import { useAuthStore } from '../store/auth.store';
+import { FeatureAccess } from './FeatureAccess';
 import { UserRole } from '../../common';
 import {
   apiFetch,
@@ -25,6 +28,8 @@ enum UserStatus {
 }
 
 interface AdminUserResponse {
+  featureAccess: FeatureSettings;
+  featureOverrides: FeatureSettings;
   id: string;
   username: string;
   emailId: string;
@@ -39,6 +44,7 @@ interface AdminUserResponse {
 }
 
 interface UserFormState {
+  changes: FeatureSettings;
   confirmPassword: string;
   emailId: string;
   firstName: string;
@@ -49,6 +55,7 @@ interface UserFormState {
 }
 
 interface UserPayload {
+  featureAccess?: FeatureSettings;
   emailid: string;
   firstName?: string;
   lastName?: string;
@@ -59,9 +66,10 @@ interface UserPayload {
 
 type UserPayloadResult =
   | { error: string; ok: false }
-  | { ok: true; payload: UserPayload };
+  | { ok: true; payload: Partial<UserPayload> };
 
 const emptyUserForm: UserFormState = {
+  changes: {},
   confirmPassword: '',
   emailId: '',
   firstName: '',
@@ -91,6 +99,8 @@ function sortUsers(users: AdminUserResponse[]) {
 }
 
 function UsersPage() {
+  const currentUser = useAuthStore(state => state.user);
+  const catalog = currentUser?.featureCatalog ?? [];
   const [users, setUsers] = useState<AdminUserResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -150,6 +160,7 @@ function UsersPage() {
   function openEditModal(user: AdminUserResponse) {
     setEditingUser(user);
     setUserForm({
+      changes: {},
       confirmPassword: '',
       emailId: user.emailId,
       firstName: user.firstName ?? '',
@@ -220,11 +231,12 @@ function UsersPage() {
     return {
       ok: true,
       payload: {
-        username,
-        emailid,
-        role: userForm.role,
-        ...(firstName ? { firstName } : {}),
-        ...(lastName ? { lastName } : {}),
+        ...(username !== editingUser?.username ? { username } : {}),
+        ...(emailid !== editingUser?.emailId ? { emailid } : {}),
+        ...(userForm.role !== editingUser?.role ? { role: userForm.role } : {}),
+        ...(Object.keys(userForm.changes).length ? { featureAccess: userForm.changes } : {}),
+        ...(firstName && firstName !== editingUser?.firstName ? { firstName } : {}),
+        ...(lastName && lastName !== editingUser?.lastName ? { lastName } : {}),
         ...(password ? { password } : {}),
       },
     };
@@ -340,7 +352,7 @@ function UsersPage() {
       </div>
 
       <div className="rounded-lg border border-[#eadfd5] bg-[#f7efe8] px-4 py-3 text-sm leading-6 text-zinc-600">
-        Create and manage users who can access SpendWise.
+        Choose House construction and AI Assist separately for each account. The root admin always has both.
       </div>
 
       <AnimatePresence>
@@ -379,8 +391,8 @@ function UsersPage() {
         </div>
 
         <div className="max-h-[520px] overflow-auto">
-          <table className="min-w-[760px] w-full border-separate border-spacing-0 text-left">
-            <thead className="sticky top-0 z-10 bg-[#fbfaf7] text-xs uppercase text-zinc-400">
+          <table className="block w-full border-separate border-spacing-0 text-left md:table md:min-w-[760px]">
+            <thead className="hidden md:table-header-group sticky top-0 z-10 bg-[#fbfaf7] text-xs uppercase text-zinc-400">
               <tr>
                 <th className="border-b border-[#eadfd5] px-5 py-3 font-bold">
                   Name
@@ -399,7 +411,7 @@ function UsersPage() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#f1e8df] text-sm">
+            <tbody className="block md:table-row-group divide-y divide-[#f1e8df] text-sm">
               {isLoading ? (
                 <tr>
                   <td className="px-5 py-10 text-center text-zinc-500" colSpan={5}>
@@ -411,13 +423,13 @@ function UsersPage() {
                 </tr>
               ) : users.length ? (
                 users.map((user) => (
-                  <tr className="transition hover:bg-[#fff7f1]" key={user.id}>
-                    <td className="px-5 py-4">
-                      <div className="inline-flex items-center gap-3">
-                        <span className="grid size-9 place-items-center rounded-md bg-[#f7efe8] text-[#f36f4e]">
+                  <tr className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 p-4 transition hover:bg-[#fff7f1] md:table-row md:p-0" key={user.id}>
+                    <td className="md:px-5 md:py-4">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="hidden size-9 shrink-0 place-items-center rounded-md bg-[#f7efe8] md:grid text-[#f36f4e]">
                           <UserRound size={16} />
                         </span>
-                        <span>
+                        <span className="min-w-0 [overflow-wrap:anywhere]">
                           <span className="block font-semibold text-zinc-950">
                             {getUserName(user)}
                           </span>
@@ -427,10 +439,14 @@ function UsersPage() {
                         </span>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-zinc-600">
-                      {getRoleLabel(user.role)}
+                    <td className="row-start-2 text-zinc-600 md:px-5 md:py-4">
+                      {user.isRootAdmin ? 'Root admin' : getRoleLabel(user.role)}
+                      <span className="mt-1 block max-w-52 text-xs leading-5 text-zinc-600">
+                        {user.isRootAdmin ? 'All features · Always on' : catalog.filter(feature => user.featureAccess?.[feature.key])
+                          .map(feature => feature.label).join(' · ') || 'No optional features'}
+                      </span>
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="col-start-2 row-start-1 text-right md:px-5 md:py-4 md:text-left">
                       <span
                         className={
                           user.status === UserStatus.Active
@@ -441,14 +457,15 @@ function UsersPage() {
                         {getStatusLabel(user.status)}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-zinc-500">
+                    <td className="col-span-2 row-start-3 text-xs text-zinc-500 md:px-5 md:py-4 md:text-sm">
+                      <span className="md:hidden">Created </span>
                       {formatLocalDateTime(user.createdAt)}
                     </td>
-                    <td className="px-5 py-4">
+                    <td className="col-start-2 row-start-2 md:px-5 md:py-4">
                       <div className="flex justify-end gap-2">
                         <button
                           aria-label={`Edit ${getUserName(user)}`}
-                          className="grid size-9 place-items-center rounded-md border border-zinc-200 bg-white text-zinc-500 transition hover:border-[#f36f4e]/40 hover:text-[#f36f4e] disabled:cursor-not-allowed disabled:opacity-50"
+                          className="grid size-11 place-items-center rounded-md border border-zinc-200 bg-white text-zinc-500 md:size-9 transition hover:border-[#f36f4e]/40 hover:text-[#f36f4e] disabled:cursor-not-allowed disabled:opacity-50"
                           disabled={user.isRootAdmin}
                           onClick={() => openEditModal(user)}
                           title={user.isRootAdmin ? 'Root admin' : 'Edit user'}
@@ -458,7 +475,7 @@ function UsersPage() {
                         </button>
                         <button
                           aria-label={`Deactivate ${getUserName(user)}`}
-                          className="grid size-9 place-items-center rounded-md border border-rose-100 bg-rose-50 text-rose-500 transition hover:border-rose-200 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="grid size-11 place-items-center rounded-md border md:size-9 border-rose-100 bg-rose-50 text-rose-500 transition hover:border-rose-200 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
                           disabled={
                             user.isRootAdmin || user.status !== UserStatus.Active
                           }
@@ -497,7 +514,7 @@ function UsersPage() {
       </div>
 
       <Modal
-        description="Assign a role and credentials for this user."
+        description="Choose a role, sign-in details and feature access."
         isOpen={isFormOpen}
         onClose={closeFormModal}
         title={editingUser ? 'Edit user' : 'Create user'}
@@ -623,6 +640,15 @@ function UsersPage() {
               />
             </label>
           </div>
+
+          <FeatureAccess
+            catalog={catalog}
+            role={userForm.role}
+            overrides={editingUser?.featureOverrides}
+            changes={userForm.changes}
+            locked={!!editingUser && editingUser.id === currentUser?.id}
+            onChange={(changes) => updateFormField('changes', changes)}
+          />
 
           {formError ? (
             <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">

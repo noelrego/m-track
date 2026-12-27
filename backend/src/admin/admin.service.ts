@@ -13,6 +13,7 @@ import {
   CreateAdminUserDto,
   UpdateAdminUserDto,
 } from '../common';
+import { effectiveAccess, knownOverrides, featureKeys } from '../common/feature-access';
 import { User, UserDocument, UserRole, UserStatus } from '../schemas/auth.schema';
 
 @Injectable()
@@ -47,6 +48,7 @@ export class AdminService {
         firstName: createUserDto.firstName ?? createUserDto.username,
         lastName: createUserDto.lastName,
         role: createUserDto.role,
+        featureAccess: createUserDto.featureAccess,
         isRootAdmin: false,
         status: UserStatus.Active,
         createdByUserId,
@@ -98,11 +100,17 @@ export class AdminService {
   async updateUser(
     userId: string,
     updateUserDto: UpdateAdminUserDto,
+    requesterUserId: string,
   ): Promise<AdminUserResponseDto> {
     const user = await this.findUserOrThrow(userId);
 
     if (user.isRootAdmin) {
       throw new ForbiddenException('Root admin cannot be modified from admin routes');
+    }
+
+    const changes = featureKeys.filter(key => updateUserDto.featureAccess?.[key] !== undefined);
+    if (user.id === requesterUserId && changes.length) {
+      throw new ForbiddenException('Ask another admin to change your feature access.');
     }
 
     try {
@@ -114,31 +122,24 @@ export class AdminService {
         );
       }
 
-      if (updateUserDto.username) {
-        user.username = updateUserDto.username;
+      // Dotted writes preserve omitted, concurrent and not-yet-known settings.
+      const fields: Record<string, unknown> = {};
+      for (const key of changes) {
+        fields['featureAccess.' + key] = updateUserDto.featureAccess![key];
       }
+      if (updateUserDto.username) fields.username = updateUserDto.username;
+      if (updateUserDto.emailid) fields.emailId = updateUserDto.emailid;
+      if (updateUserDto.firstName) fields.firstName = updateUserDto.firstName;
+      if (updateUserDto.lastName !== undefined) fields.lastName = updateUserDto.lastName;
+      if (updateUserDto.role) fields.role = updateUserDto.role;
+      if (updateUserDto.password) fields.passwordHash = await hash(updateUserDto.password, 12);
 
-      if (updateUserDto.emailid) {
-        user.emailId = updateUserDto.emailid;
-      }
-
-      if (updateUserDto.firstName) {
-        user.firstName = updateUserDto.firstName;
-      }
-
-      if (updateUserDto.lastName !== undefined) {
-        user.lastName = updateUserDto.lastName;
-      }
-
-      if (updateUserDto.role) {
-        user.role = updateUserDto.role;
-      }
-
-      if (updateUserDto.password) {
-        user.passwordHash = await hash(updateUserDto.password, 12);
-      }
-
-      const updatedUser = await user.save();
+      const updatedUser = await this.userModel.findOneAndUpdate(
+        { _id: user._id, isRootAdmin: { $ne: true } },
+        { $set: fields },
+        { returnDocument: 'after', runValidators: true },
+      );
+      if (!updatedUser) throw new NotFoundException('User not found');
       this.logger.info('Admin user updated successfully');
 
       return this.toAdminUserResponse(updatedUser);
@@ -225,6 +226,8 @@ export class AdminService {
   private toAdminUserResponse(user: UserDocument): AdminUserResponseDto {
     return {
       id: user.id,
+      featureAccess: effectiveAccess(user),
+      featureOverrides: knownOverrides(user),
       username: user.username,
       emailId: user.emailId,
       firstName: user.firstName,

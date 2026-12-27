@@ -1,5 +1,6 @@
 import {
   BadGatewayException,
+  HttpException,
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -15,6 +16,7 @@ import {
   ExpenseCategoryKey,
   isExpenseCategoryKey,
 } from '../common';
+import { AiUsage } from './ai-usage';
 import { Category, CategoryDocument } from '../schemas/category.schema';
 import { Tag, TagDocument } from '../schemas/tag.schema';
 
@@ -90,34 +92,18 @@ export class AiAssistService {
     @InjectModel(Tag.name) private readonly tagModel: Model<TagDocument>,
     private readonly configService: ConfigService,
     private readonly logger: AppLogger,
+    private readonly usage: AiUsage,
   ) {}
 
   async createExpenseDraft(
     createDraftDto: CreateAiAssistExpenseDraftDto,
     ownerUserId: string,
   ): Promise<AiAssistExpenseDraftResponseDto> {
-    this.logger.info('AI assist request received', {
-      currentDraft: createDraftDto.currentDraft,
-      localDate: createDraftDto.localDate,
-      message: createDraftDto.message,
-      ownerUserId,
-    });
-
     try {
       const [categories, tags] = await Promise.all([
         this.loadActiveCategories(),
         this.loadUserTags(ownerUserId),
       ]);
-
-      this.logger.info('AI assist context loaded', {
-        categories: categories.map((category) => ({
-          id: category.id,
-          name: category.name,
-          normalizedName: category.normalizedName,
-        })),
-        ownerUserId,
-        tags: tags.map((tag) => ({ id: tag.id, name: tag.name })),
-      });
 
       if (!categories.length) {
         return {
@@ -128,6 +114,7 @@ export class AiAssistService {
       }
 
       const extraction = await this.callOpenRouter(
+        ownerUserId,
         createDraftDto,
         categories,
         tags,
@@ -139,25 +126,18 @@ export class AiAssistService {
         tags,
       );
 
-      this.logger.info('AI assist normalized response', response);
-
+      this.logger.info('AI draft completed', { status: response.status });
       return response;
     } catch (error) {
-      if (
-        error instanceof BadGatewayException ||
-        error instanceof ServiceUnavailableException
-      ) {
-        throw error;
-      }
-
-      this.logger.error(error, 'AI assist expense draft failed', {
-        ownerUserId,
-      });
-      throw error;
+      // Provider, parser and database exceptions can contain private input or output.
+      if (error instanceof HttpException) throw error;
+      this.logger.warn('AI draft failed');
+      throw new ServiceUnavailableException('AI Assist is temporarily unavailable.');
     }
   }
 
   private async callOpenRouter(
+    ownerUserId: string,
     createDraftDto: CreateAiAssistExpenseDraftDto,
     categories: CategoryDocument[],
     tags: TagDocument[],
@@ -182,14 +162,7 @@ export class AiAssistService {
       this.configService.get<string>('OPENROUTER_APP_NAME') ?? 'M-Track';
     const requestConfig = { appName, appUrl, baseUrl, model };
 
-    this.logger.info('OpenRouter request config', {
-      appName,
-      appUrl,
-      baseUrl,
-      hasApiKey: Boolean(apiKey),
-      model,
-    });
-
+    await this.usage.reserve(ownerUserId);
     const strictResult = await this.sendOpenRouterRequest(
       apiKey,
       requestConfig,
@@ -203,17 +176,11 @@ export class AiAssistService {
 
     if (!this.shouldRetryWithoutStructuredOutput(strictResult)) {
       throw new BadGatewayException(
-        `OpenRouter returned ${strictResult.response.status}: ${strictResult.responseText}`,
+        'The AI provider could not prepare this draft.',
       );
     }
 
-    this.logger.warn(
-      'OpenRouter structured output unsupported; retrying with plain JSON prompt',
-      {
-        model,
-        status: strictResult.response.status,
-      },
-    );
+    this.logger.warn('AI provider retry', { status: strictResult.response.status });
 
     const fallbackResult = await this.sendOpenRouterRequest(
       apiKey,
@@ -224,7 +191,7 @@ export class AiAssistService {
 
     if (!fallbackResult.response.ok) {
       throw new BadGatewayException(
-        `OpenRouter returned ${fallbackResult.response.status}: ${fallbackResult.responseText}`,
+        'The AI provider could not prepare this draft.',
       );
     }
 
@@ -237,8 +204,6 @@ export class AiAssistService {
     payload: unknown,
     mode: 'plain-json-fallback' | 'strict-json-schema',
   ): Promise<OpenRouterRequestResult> {
-    this.logger.info('OpenRouter request payload', { mode, payload });
-
     let response: Response;
 
     try {
@@ -252,21 +217,13 @@ export class AiAssistService {
         },
         method: 'POST',
       });
-    } catch (error) {
-      this.logger.error(error, 'OpenRouter network request failed', { mode });
+    } catch {
+      this.logger.warn('AI provider connection failed', { mode });
       throw new BadGatewayException('Unable to reach OpenRouter.');
     }
 
     const responseText = await response.text();
-
-    this.logger.info('OpenRouter raw response received', {
-      body: responseText,
-      mode,
-      ok: response.ok,
-      status: response.status,
-      statusText: response.statusText,
-    });
-
+    this.logger.info('AI provider request completed', { mode, status: response.status });
     return { response, responseText };
   }
 
@@ -277,17 +234,11 @@ export class AiAssistService {
     );
     const content = responseBody.choices?.[0]?.message?.content;
 
-    this.logger.info('OpenRouter parsed response envelope', responseBody);
-    this.logger.info('OpenRouter assistant content', { content });
-
     const extraction = this.parseAssistantContent(content);
 
     if (!this.isAiExpenseExtraction(extraction)) {
-      this.logger.warn('OpenRouter extraction shape invalid', { extraction });
       throw new BadGatewayException('OpenRouter returned an invalid draft shape.');
     }
-
-    this.logger.info('OpenRouter extracted expense draft', extraction);
 
     return extraction;
   }
@@ -604,9 +555,6 @@ export class AiAssistService {
     }
 
     if (typeof content !== 'string') {
-      this.logger.warn('OpenRouter assistant content missing or unsupported', {
-        content,
-      });
       throw new BadGatewayException('OpenRouter assistant content was missing.');
     }
 
@@ -626,9 +574,6 @@ export class AiAssistService {
       }
     }
 
-    this.logger.warn('OpenRouter assistant content was not valid JSON', {
-      content,
-    });
     throw new BadGatewayException(
       'OpenRouter assistant content was not valid JSON.',
     );
@@ -637,8 +582,7 @@ export class AiAssistService {
   private parseJson<T>(value: string, errorMessage: string): T {
     try {
       return JSON.parse(value) as T;
-    } catch (error) {
-      this.logger.error(error, errorMessage, { value });
+    } catch {
       throw new BadGatewayException(errorMessage);
     }
   }

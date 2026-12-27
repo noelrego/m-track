@@ -3,7 +3,7 @@ import { LogOut, WalletCards } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import type { LoginUser } from '../../common';
 import { getDisplayName, getInitials } from '../users/user-display';
-import { NAVIGATION_ITEMS } from './navigation.config';
+import { navigationFor } from './navigation.config';
 
 interface DesktopSidebarProps {
   isLoggingOut: boolean;
@@ -17,9 +17,7 @@ export function DesktopSidebar({
   user,
 }: DesktopSidebarProps) {
   const displayName = getDisplayName(user);
-  const items = NAVIGATION_ITEMS.filter((item) =>
-    user ? item.roles.includes(user.role) : false,
-  );
+  const items = navigationFor(user);
 
   return (
     <aside className="hidden min-h-0 w-[236px] shrink-0 flex-col bg-[#eee5dc] px-4 py-6 md:flex xl:w-[276px] xl:px-7">

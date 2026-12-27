@@ -79,8 +79,9 @@ export class AdminController {
   updateUser(
     @Param('userId') userId: string,
     @Body() updateUserDto: UpdateAdminUserDto,
+    @Req() request: AuthenticatedRequest,
   ) {
-    return this.adminService.updateUser(userId, updateUserDto);
+    return this.adminService.updateUser(userId, updateUserDto, request.user!.sub);
   }
 
   @Patch(':userId/deactivate')

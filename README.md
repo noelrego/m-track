@@ -63,6 +63,28 @@ container, even when `backend/.env` contains a cloud connection. It also sets th
 frontend API URL and backend CORS origins from `FRONTEND_PORT`/`BACKEND_PORT`.
 The production Compose file and hosted environment configuration are unchanged.
 
+## Feature access
+
+In **Users → Create user** or **Edit user**, choose **User** and switch on
+**House construction**, **AI Assist**, both or neither. Each missing setting
+defaults off for new and existing regular users and on for admins. Root always
+has both. Only active admins can change another non-root account's switches.
+Turning a feature off preserves saved data.
+
+**Before rollout**, review regular users who need continued access with the
+[offline preview and release checklist](docs/feature-access-rollout.md).
+The new rules take effect on the next API request, even for existing sessions.
+
+To add a feature, register its key, label, description and admin default in
+`backend/src/common/feature-access.ts`. Protect the controller with
+`@RequireFeature`, add its browser path and API prefix in
+`frontend/src/common/features.ts`, and gate the route and navigation.
+The admin forms use the catalog returned by the API.
+
+Run `npm --prefix frontend run test:access` for UI checks. With local development
+containers running, `docker compose exec backend npm run test:access` checks
+the offline preview and the API in a disposable local database with mocked AI.
+
 ## House construction
 
 Open **House** on mobile or **Projects → House construction** on desktop
@@ -149,7 +171,19 @@ This is enough for Render's built-in logs. Use `LOG_LEVEL=debug` locally and
 
 AI Assist uses OpenRouter from the NestJS backend. The React app records or
 collects text, sends that text to NestJS, and NestJS calls OpenRouter to convert
-the message into a structured expense draft.
+the message into a structured expense draft. OpenRouter and the selected model
+receive the message, current draft and context including date, tags and categories.
+Manual expense entry remains available. The AI service logs status and mode only,
+and excludes request content, provider responses and raw errors.
+
+`AI_ASSIST_DAILY_LIMIT` is a positive integer on the backend, defaulting to **20**
+when absent or invalid. Each account, including admins, has a separate allowance
+across sessions and API instances sharing MongoDB. Each draft request that
+reaches the provider step uses one attempt, even on provider failure. A fallback
+retry within that request is included. Denied requests, input validation failures,
+missing categories and missing provider keys consume none. The API returns 429
+at the limit. The allowance resets at midnight UTC. MongoDB stores only an
+account/day key, count and expiry in `ai_daily_usage`, with TTL cleanup.
 
 1. Create or log in to your OpenRouter account at https://openrouter.ai.
 2. Open the OpenRouter dashboard and create an API key.
@@ -188,7 +222,7 @@ Or on Render, redeploy/restart the NestJS service after saving the environment
 variables.
 
 7. Test through the React AI Assist page, or call the backend route directly with
-   an authenticated user token:
+   a token for an account with AI Assist enabled:
 
 ```bash
 curl -X POST http://localhost:3000/api/aiassist/expense-draft \
@@ -312,7 +346,7 @@ Admin user-management routes:
 - `PATCH /api/admin/users/:userId`
 - `PATCH /api/admin/users/:userId/deactivate`
 
-These routes require a JWT whose payload has `role: "admin"`.
+These routes require a valid JWT and a currently active admin account.
 
 Admin category routes:
 

@@ -11,10 +11,12 @@ import {
   Tags,
   Users,
 } from 'lucide-react';
-import { UserRole } from '../../common';
+import { featureRoutes, hasFeature, type FeatureKey } from '../../common/features';
+import { UserRole, type LoginUser } from '../../common';
 
 export interface NavigationItem {
   icon: LucideIcon;
+  feature?: FeatureKey;
   label: string;
   path: string;
   roles: UserRole[];
@@ -30,13 +32,15 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
   {
     icon: House,
     label: 'House construction',
-    path: '/house',
+    feature: 'houseConstruction',
+    path: featureRoutes.houseConstruction.path,
     roles: [UserRole.Admin, UserRole.User],
   },
   {
     icon: Sparkles,
     label: 'AI Assist',
-    path: '/ai-assist',
+    feature: 'aiAssist',
+    path: featureRoutes.aiAssist.path,
     roles: [UserRole.Admin, UserRole.User],
   },
   {
@@ -82,3 +86,8 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     roles: [UserRole.Admin],
   },
 ];
+
+export function navigationFor(user: LoginUser | null) {
+  return NAVIGATION_ITEMS.filter(item =>
+    user && item.roles.includes(user.role) && (!item.feature || hasFeature(user, item.feature)));
+}

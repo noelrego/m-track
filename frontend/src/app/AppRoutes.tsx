@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { UserRole } from '../common';
+import { featureRoutes } from '../common/features';
+import { FeatureRoute } from './routing/FeatureRoute';
 import { ProtectedRoute } from './routing/ProtectedRoute';
 import { PublicOnlyRoute } from './routing/PublicOnlyRoute';
 import { RoleRoute } from './routing/RoleRoute';
@@ -37,8 +39,12 @@ export function AppRoutes() {
             <Route element={<AppShell />}>
               <Route index element={<Navigate to="/home" replace />} />
               <Route path="/home" element={<HomePage />} />
-              <Route path="/house" element={<HousePage />} />
-              <Route path="/ai-assist" element={<AiAssistPage />} />
+              <Route path={featureRoutes.houseConstruction.path} element={
+                <FeatureRoute feature="houseConstruction"><HousePage /></FeatureRoute>
+              } />
+              <Route path={featureRoutes.aiAssist.path} element={
+                <FeatureRoute feature="aiAssist"><AiAssistPage /></FeatureRoute>
+              } />
               <Route path="/expenses" element={<ExpensesPage />} />
               <Route path="/emis" element={<EmisPage />} />
               <Route path="/spending-journals" element={<SpendingJournalsPage />} />

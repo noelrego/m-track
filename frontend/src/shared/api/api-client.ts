@@ -3,7 +3,9 @@ import { LOCAL_STORAGE_KEYS } from '../../common';
 const apiUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 const apiPrefix = import.meta.env.VITE_API_PREFIX ?? 'api';
 
-export function apiFetch(path: string, init: RequestInit = {}) {
+export const ACCESS_DENIED = 'spendwise:access-denied';
+
+export async function apiFetch(path: string, init: RequestInit = {}) {
   const headers = new Headers(init.headers);
   const token = getStoredAuthToken();
 
@@ -15,11 +17,17 @@ export function apiFetch(path: string, init: RequestInit = {}) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  return fetch(buildApiUrl(path), {
+  const response = await fetch(buildApiUrl(path), {
     ...init,
     credentials: 'omit',
     headers,
   });
+
+  if ((response.status === 401 || response.status === 403) &&
+      path !== '/me' && path !== '/login' && token && token === getStoredAuthToken()) {
+    window.dispatchEvent(new CustomEvent(ACCESS_DENIED, { detail: { path, status: response.status } }));
+  }
+  return response;
 }
 
 export function getApiErrorMessage(data: unknown, fallback: string) {

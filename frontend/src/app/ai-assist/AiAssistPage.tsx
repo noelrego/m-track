@@ -304,7 +304,7 @@ function AiAssistPage() {
       const data = await readApiBody(response);
 
       if (!response.ok) {
-        addAssistantMessage(getAiAssistFriendlyError(response.status, data));
+        addAssistantMessage(getAiAssistFriendlyError(response.status));
         return;
       }
 
@@ -406,6 +406,12 @@ function AiAssistPage() {
           Draft mode
         </div>
       </div>
+
+      <p className="rounded-lg border border-[#eadfd5] bg-[#fff6ed] px-4 py-3 text-sm leading-5 text-zinc-700">
+        When you send a message, OpenRouter and its AI provider process your text,
+        current draft, local date, tags and categories. Review the draft before saving.
+        You can also enter expenses manually without sharing them with AI.
+      </p>
 
       {pageError ? (
         <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -1037,63 +1043,12 @@ function EditableNoteField({
   );
 }
 
-function getAiAssistFriendlyError(status: number, data: unknown) {
-  const rawMessage = getApiErrorMessage(data, '').toLowerCase();
-
-  if (
-    rawMessage.includes('openrouter returned 401') ||
-    rawMessage.includes('missing authentication') ||
-    rawMessage.includes('api key')
-  ) {
-    return 'AI setup needs attention. The OpenRouter API key is missing or invalid. Please check the backend .env and restart Nest.js.';
-  }
-
-  if (
-    status === 429 ||
-    rawMessage.includes('429') ||
-    rawMessage.includes('rate limit') ||
-    rawMessage.includes('too many requests')
-  ) {
-    return 'AI limit reached for now. Please wait a little and try again, or switch to a paid/less busy model.';
-  }
-
-  if (
-    status === 402 ||
-    rawMessage.includes('402') ||
-    rawMessage.includes('credit') ||
-    rawMessage.includes('balance') ||
-    rawMessage.includes('billing')
-  ) {
-    return 'AI credits or billing need attention in OpenRouter. Please check your OpenRouter account before trying again.';
-  }
-
-  if (status === 401 || status === 403) {
-    return 'Your session looks expired. Please sign in again and retry AI Assist.';
-  }
-
-  if (
-    status === 503 ||
-    rawMessage.includes('503') ||
-    rawMessage.includes('unavailable') ||
-    rawMessage.includes('provider returned error') ||
-    rawMessage.includes('provider busy')
-  ) {
-    return 'The AI provider is busy right now. Please retry in a minute.';
-  }
-
-  if (
-    status === 400 ||
-    rawMessage.includes('validation') ||
-    rawMessage.includes('bad request')
-  ) {
-    return 'I could not process that message. Please clear it and say the expense again with amount and item.';
-  }
-
-  if (status >= 500 || rawMessage.includes('openrouter')) {
-    return 'AI Assist could not prepare the draft right now. Please try again shortly.';
-  }
-
-  return 'AI Assist could not prepare the draft. Please try again.';
+function getAiAssistFriendlyError(status: number) {
+  if (status === 429) return 'Daily AI Assist limit reached. Try again after 00:00 UTC or add the expense manually.';
+  if (status === 403) return 'AI Assist is no longer enabled for your account.';
+  if (status === 401) return 'Please sign in again.';
+  if (status === 400) return 'Please check your message and try again with the amount and item.';
+  return 'AI Assist could not prepare a draft. Try again later or add the expense manually.';
 }
 
 function getSaveExpenseFriendlyError(status: number, data: unknown) {

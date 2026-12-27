@@ -1,4 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import type { FeatureOverrides } from '../common/feature-access';
 import { HydratedDocument } from 'mongoose';
 
 export enum UserRole {
@@ -81,6 +82,10 @@ export class User {
     type: String,
   })
   createdByUserId?: string;
+
+  // No default or index. Legacy accounts need no rewrite and missing keys inherit.
+  @Prop({ type: Object, default: undefined })
+  featureAccess?: FeatureOverrides;
 
   createdAt: Date;
 

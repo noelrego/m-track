@@ -2,6 +2,9 @@ import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
+  IsObject,
+  ValidateBy,
+  ValidateIf,
   IsEnum,
   IsOptional,
   IsString,
@@ -10,11 +13,29 @@ import {
   MaxLength,
 } from 'class-validator';
 import { UserRole, UserStatus } from '../../schemas/auth.schema';
+import { FeatureAccess, FeatureOverrides, featureKeys, validOverrides } from '../feature-access';
 
 const textNamePattern = /^[A-Za-z][A-Za-z' -]*$/;
 const usernamePattern = /^[A-Za-z0-9_.-]+$/;
 
 export class CreateAdminUserDto {
+  @ApiPropertyOptional({
+    type: 'object',
+    properties: Object.fromEntries(featureKeys.map(key => [key, { type: 'boolean' }])),
+    additionalProperties: false,
+    description: 'Only supplied feature keys change. Omitted keys retain their settings.',
+  })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsObject()
+  @ValidateBy({
+    name: 'featureAccess',
+    validator: {
+      validate: validOverrides,
+      defaultMessage: () => 'Use boolean values for registered features only.',
+    },
+  })
+  featureAccess?: FeatureOverrides;
+
   @ApiProperty({
     example: 'jane.user',
     minLength: 3,
@@ -90,6 +111,7 @@ export class CreateAdminUserDto {
 
 export class UpdateAdminUserDto extends PartialType(
   OmitType(CreateAdminUserDto, ['password'] as const),
+  { skipNullProperties: false },
 ) {
   @ApiPropertyOptional({
     example: 'newstrongpass123',
@@ -113,6 +135,12 @@ export class UpdateAdminUserDto extends PartialType(
 }
 
 export class AdminUserResponseDto {
+  @ApiProperty({ type: Object })
+  featureAccess: FeatureAccess;
+
+  @ApiProperty({ type: Object })
+  featureOverrides: FeatureOverrides;
+
   @ApiProperty({ example: '665d2fb4d5f6a0a42f1f9a21' })
   id: string;
 

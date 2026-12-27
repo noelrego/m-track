@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import type { LoginUser } from '../../common';
 import { getDisplayName, getInitials } from '../users/user-display';
-import { NAVIGATION_ITEMS } from './navigation.config';
+import { navigationFor } from './navigation.config';
 
 interface MobileTopBarProps {
   isLoggingOut: boolean;
@@ -15,9 +15,7 @@ interface MobileTopBarProps {
 export function MobileTopBar({ isLoggingOut, onLogout, user }: MobileTopBarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const displayName = getDisplayName(user);
-  const items = NAVIGATION_ITEMS.filter((item) =>
-    user ? item.roles.includes(user.role) : false,
-  );
+  const items = navigationFor(user);
 
   return (
     <>
@@ -48,7 +46,7 @@ export function MobileTopBar({ isLoggingOut, onLogout, user }: MobileTopBarProps
           </button>
         </div>
       </header>
-      <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-stone-200 bg-[#fffcfa]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
+      <nav aria-label="Quick navigation" className="fixed inset-x-0 bottom-0 z-30 grid grid-flow-col auto-cols-fr border-t border-stone-200 bg-[#fffcfa]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
         {['/home', '/expenses', '/house'].map(path => {
           const item = items.find(i => i.path === path);
           return item && <NavLink key={path} to={path} className={({isActive}) =>

@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsString, Length, Matches } from 'class-validator';
+import { FeatureAccess, featureCatalog } from '../feature-access';
 import { UserRole } from '../../schemas/auth.schema';
 
 const usernamePattern = /^[A-Za-z0-9_.-]+$/;
@@ -32,6 +33,15 @@ export class LoginDto {
 }
 
 export class LoginUserDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty({ type: Object })
+  featureAccess: FeatureAccess;
+
+  @ApiProperty({ type: [Object], required: false })
+  featureCatalog?: typeof featureCatalog;
+
   @ApiProperty({ example: 'admin' })
   username: string;
 
