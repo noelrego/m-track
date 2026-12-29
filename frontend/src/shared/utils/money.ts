@@ -1,10 +1,15 @@
-export function formatInr(amountPaise: number) {
-  return new Intl.NumberFormat('en-IN', {
+const currencyFormat = (decimals: number) =>
+  new Intl.NumberFormat('en-IN', {
     currency: 'INR',
     maximumFractionDigits: 2,
-    minimumFractionDigits: amountPaise % 100 ? 2 : 0,
+    minimumFractionDigits: decimals,
     style: 'currency',
-  }).format(amountPaise / 100);
+  });
+const whole = currencyFormat(0);
+const fractional = currencyFormat(2);
+
+export function formatInr(amountPaise: number) {
+  return (amountPaise % 100 ? fractional : whole).format(amountPaise / 100);
 }
 
 export function parseInrToPaise(value: string) {

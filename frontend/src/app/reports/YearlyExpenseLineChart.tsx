@@ -45,7 +45,7 @@ export function YearlyExpenseLineChart({ data }: YearlyExpenseLineChartProps) {
           tickPadding: 10,
           tickSize: 0,
         }}
-        colors={['#f36f4e']}
+        colors={['#00776f']}
         curve="monotoneX"
         data={chartData}
         enableArea
@@ -57,7 +57,7 @@ export function YearlyExpenseLineChart({ data }: YearlyExpenseLineChartProps) {
         motionConfig="gentle"
         pointBorderColor="#ffffff"
         pointBorderWidth={2}
-        pointColor="#f36f4e"
+        pointColor="#00776f"
         pointSize={8}
         role="application"
         theme={{
@@ -71,7 +71,7 @@ export function YearlyExpenseLineChart({ data }: YearlyExpenseLineChartProps) {
           },
           crosshair: {
             line: {
-              stroke: '#f36f4e',
+              stroke: '#00776f',
               strokeOpacity: 0.35,
               strokeWidth: 1,
             },

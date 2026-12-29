@@ -136,7 +136,7 @@ export function TagExpenseTrendReport({
 
   return (
     <motion.section
-      className="w-full rounded-lg border border-[#eadfd5] bg-white p-5 shadow-xl shadow-[#dfb49f]/15 sm:p-6"
+      className="w-full rounded-lg border border-[#d9e8e6] bg-white p-5 shadow-xl shadow-[#9dbdbb]/15 sm:p-6"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, ease: 'easeOut', delay: 0.12 }}
@@ -155,7 +155,7 @@ export function TagExpenseTrendReport({
         </div>
       </div>
 
-      <div className="mt-5 border-t border-[#eadfd5] pt-5">
+      <div className="mt-5 border-t border-[#d9e8e6] pt-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <label className="relative block w-full sm:max-w-xs">
             <span className="sr-only">Search trend tags</span>
@@ -164,7 +164,7 @@ export function TagExpenseTrendReport({
               size={16}
             />
             <input
-              className="h-10 w-full rounded-md border border-[#eadfd5] bg-white py-2 pl-9 pr-9 text-sm font-semibold text-zinc-800 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+              className="h-10 w-full rounded-md border border-[#d9e8e6] bg-white py-2 pl-9 pr-9 text-sm font-semibold text-zinc-800 outline-none transition placeholder:text-zinc-400 focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
               onChange={(event) => setTagSearch(event.target.value)}
               placeholder="Filter tags"
               type="search"
@@ -184,7 +184,7 @@ export function TagExpenseTrendReport({
 
           {selectedTagIds.length ? (
             <button
-              className="h-9 w-fit rounded-md px-3 text-xs font-bold text-zinc-500 transition hover:bg-[#fbfaf7] hover:text-zinc-950"
+              className="h-9 w-fit rounded-md px-3 text-xs font-bold text-zinc-500 transition hover:bg-[#f1f9f7] hover:text-zinc-950"
               onClick={() => setSelectedTagIds([])}
               type="button"
             >
@@ -222,7 +222,7 @@ export function TagExpenseTrendReport({
                 className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition ${
                   isSelected
                     ? 'border-[#66bfb6] bg-[#edf8f6] text-[#287d74]'
-                    : 'border-[#eadfd5] bg-white text-zinc-600 hover:border-[#f36f4e]/40 hover:text-zinc-950'
+                    : 'border-[#d9e8e6] bg-white text-zinc-600 hover:border-[#00776f]/40 hover:text-zinc-950'
                 }`}
                 key={tag.id}
                 onClick={() => toggleTag(tag.id)}
@@ -236,12 +236,12 @@ export function TagExpenseTrendReport({
         </div>
       </div>
 
-      <div className="mt-5 border-t border-[#eadfd5] pt-5">
+      <div className="mt-5 border-t border-[#d9e8e6] pt-5">
         {selectedTags.length ? (
           <div className="mb-3 flex flex-wrap gap-2">
             {selectedTags.map((tag) => (
               <span
-                className="inline-flex h-7 items-center gap-1.5 rounded-full bg-[#fbfaf7] px-2.5 text-[11px] font-bold text-zinc-700"
+                className="inline-flex h-7 items-center gap-1.5 rounded-full bg-[#f1f9f7] px-2.5 text-[11px] font-bold text-zinc-700"
                 key={tag.id}
               >
                 <span
@@ -263,7 +263,7 @@ export function TagExpenseTrendReport({
         ) : null}
 
         {!selectedTagIds.length ? (
-          <div className="grid h-[300px] place-items-center border-y border-dashed border-[#eadfd5] text-center">
+          <div className="grid h-[300px] place-items-center border-y border-dashed border-[#d9e8e6] text-center">
             <div>
               <Tags className="mx-auto text-[#66bfb6]" size={24} />
               <p className="mt-3 text-sm font-bold text-zinc-700">

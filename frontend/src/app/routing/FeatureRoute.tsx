@@ -7,7 +7,7 @@ export function FeatureRoute({ feature, children }: { feature: FeatureKey; child
   const enabled = useAuthStore((state) => hasFeature(state.user, feature));
   if (enabled) return children;
   return (
-    <section className="mx-auto my-10 max-w-md rounded-xl border border-[#eadfd5] bg-white p-6">
+    <section className="mx-auto my-10 max-w-md rounded-xl border border-[#d9e8e6] bg-white p-6">
       <h2 className="text-xl font-bold">Feature unavailable</h2>
       <p className="mt-2 text-sm leading-6 text-zinc-600" role="status">
         Your account doesn’t have access to this feature. Ask an admin to enable it. Your saved data is
@@ -18,7 +18,7 @@ export function FeatureRoute({ feature, children }: { feature: FeatureKey; child
           Back to Home
         </Link>
         <button
-          className="text-sm font-semibold text-[#b23c20]"
+          className="text-sm font-semibold text-[#005955]"
           type="button"
           onClick={() => window.location.reload()}
         >

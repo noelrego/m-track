@@ -1,3 +1,4 @@
+import { CountUp } from '../../shared/components/CountUp';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
@@ -348,20 +349,8 @@ function ExpensesPage() {
     }
   }
 
-  return (
-    <section className="ledger">
-      <header className="page-head">
-        <h1>Expenses</h1>
-        <div className="actions">
-          <button className="round" onClick={() => setFilters(true)} aria-label="Expense filters">
-            <SlidersHorizontal size={21} />
-          </button>
-          <button className="primary-btn desktop-only" onClick={() => setOpen(true)}>
-            <Plus size={18} />
-            Add expense
-          </button>
-        </div>
-      </header>
+  const ledgerSummary = (
+    <div className="ledger-summary">
       <div className="search-box">
         <Search size={19} />
         <input
@@ -382,17 +371,37 @@ function ExpensesPage() {
           </button>
         )}
       </div>
-      <div className="section-head mt-5">
+      <div className="section-head">
         <button className="actions text-lg font-bold" onClick={() => setFilters(true)}>
           {isNoteSearchActive ? 'All months' : getMonthLabel(selectedMonthKey)}
           <ChevronDown size={18} />
         </button>
         <b className="text-lg">
-          {isNoteSearchActive || monthlyTotal === undefined
-            ? total + ' expenses'
-            : formatInr(monthlyTotal)}
+          {isNoteSearchActive || monthlyTotal === undefined ? (
+            total + (total === 1 ? ' expense' : ' expenses')
+          ) : (
+            <CountUp value={monthlyTotal} />
+          )}
         </b>
       </div>
+    </div>
+  );
+
+  return (
+    <section className="ledger">
+      <header className="page-head">
+        <h1>Expenses</h1>
+        <div className="actions">
+          <button className="round" onClick={() => setFilters(true)} aria-label="Expense filters">
+            <SlidersHorizontal size={21} />
+          </button>
+          <button className="primary-btn desktop-only" onClick={() => setOpen(true)}>
+            <Plus size={18} />
+            Add expense
+          </button>
+        </div>
+      </header>
+      {ledgerSummary}
       {pageError && (
         <p role="alert" className="danger">
           {pageError}

@@ -1,3 +1,4 @@
+import { CountUp } from '../../shared/components/CountUp';
 import { Art, SymbolIcon } from '../../shared/components/Visuals';
 import { useQuickAdd } from '../layout/AppShell';
 import { useEffect, useState } from 'react';
@@ -78,7 +79,9 @@ export default function SpendingJournalsPage() {
       </header>
       <div className="hero mint">
         <b>All-time spend</b>
-        <strong className={'figure ' + (total.length > 8 ? 'long' : '')}>{total}</strong>
+        <strong className={'figure ' + (total.length > 8 ? 'long' : '')}>
+          {overview ? <CountUp value={overview.totalPaise} /> : '—'}
+        </strong>
         {overview && (
           <small>
             {overview.totalJournals} {overview.totalJournals === 1 ? 'journal' : 'journals'} ·{' '}

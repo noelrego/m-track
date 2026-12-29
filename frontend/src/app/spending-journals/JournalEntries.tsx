@@ -82,7 +82,7 @@ export function JournalEntries({
           <button
             type="button"
             onClick={() => setForm({ expense: null })}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#f36f4e] px-3 text-xs font-bold text-white hover:bg-[#dc5f42]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#00776f] px-3 text-xs font-bold text-white hover:bg-[#005950]"
           >
             <Plus size={14} /> Add expense
           </button>

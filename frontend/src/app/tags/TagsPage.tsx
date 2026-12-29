@@ -261,7 +261,7 @@ function TagsPage() {
           <label className="block">
             <span className="text-sm font-semibold text-zinc-800">Tag name</span>
             <input
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
               maxLength={40}
               onChange={(event) => setTagName(event.target.value)}
               placeholder="Food"
@@ -286,7 +286,7 @@ function TagsPage() {
               Cancel
             </button>
             <button
-              className="inline-flex items-center gap-2 rounded-md bg-[#f36f4e] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#dc5f42] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-md bg-[#00776f] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#005950] disabled:cursor-not-allowed disabled:opacity-60"
               disabled={isSaving}
               type="submit"
             >

@@ -104,7 +104,7 @@ function LoginPage() {
           </button>
         </form>
         <Link className="text-btn" to="/about">
-          About SpendWise
+          About M-Track
         </Link>
       </section>
     </main>

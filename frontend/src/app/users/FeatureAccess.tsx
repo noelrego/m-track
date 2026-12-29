@@ -21,7 +21,7 @@ export function FeatureAccess({ catalog, role, overrides, changes, locked, onCha
           ? 'Ask another admin to change your feature access.'
           : 'Turn features on individually. Turning one off keeps all saved data.'}
       </p>
-      <div className="mt-2 divide-y divide-[#eadfd5] rounded-xl border border-[#eadfd5] bg-white">
+      <div className="mt-2 divide-y divide-[#d9e8e6] rounded-xl border border-[#d9e8e6] bg-white">
         {catalog.map(({ key, label, description, adminDefault }) => {
           const inherited = overrides?.[key] ?? (role === UserRole.Admin && adminDefault);
           const checked = changes[key] ?? inherited;

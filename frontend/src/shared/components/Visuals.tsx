@@ -26,8 +26,14 @@ import { Link } from 'react-router-dom';
 export function Brand() {
   return (
     <Link className="brand" to="/home">
-      <img src="/icons/icon.svg" alt="" />
-      SpendWise
+      <svg aria-hidden="true" viewBox="0 0 40 28" fill="currentColor">
+        <path d="M0 25 5 3Q6 0 9 2L35 23 29 27Q28 28 26 27L8 13 4 26Q0 29 0 25Z" />
+        <path
+          d="M40 25 35 3Q34 0 31 2L5 23 11 27Q12 28 14 27L32 13 36 26Q40 29 40 25Z"
+          opacity=".87"
+        />
+      </svg>
+      M-Track
     </Link>
   );
 }

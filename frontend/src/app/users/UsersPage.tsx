@@ -442,7 +442,7 @@ function UsersPage() {
               <span className="text-sm font-semibold text-zinc-800">Username</span>
               <input
                 autoComplete="username"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
                 maxLength={40}
                 onChange={(event) => updateFormField('username', event.target.value)}
                 placeholder="jane.user"
@@ -454,7 +454,7 @@ function UsersPage() {
             <label className="block">
               <span className="text-sm font-semibold text-zinc-800">Role</span>
               <select
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
                 onChange={(event) => updateFormField('role', event.target.value as UserRole)}
                 value={userForm.role}
               >
@@ -468,7 +468,7 @@ function UsersPage() {
             <span className="text-sm font-semibold text-zinc-800">Email</span>
             <input
               autoComplete="email"
-              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+              className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
               maxLength={254}
               onChange={(event) => updateFormField('emailId', event.target.value)}
               placeholder="jane@example.com"
@@ -483,7 +483,7 @@ function UsersPage() {
               <span className="text-sm font-semibold text-zinc-800">First name</span>
               <input
                 autoComplete="given-name"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
                 maxLength={80}
                 onChange={(event) => updateFormField('firstName', event.target.value)}
                 placeholder="Jane"
@@ -495,7 +495,7 @@ function UsersPage() {
               <span className="text-sm font-semibold text-zinc-800">Last name</span>
               <input
                 autoComplete="family-name"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
                 maxLength={80}
                 onChange={(event) => updateFormField('lastName', event.target.value)}
                 placeholder="User"
@@ -509,7 +509,7 @@ function UsersPage() {
               <span className="text-sm font-semibold text-zinc-800">Password</span>
               <input
                 autoComplete={editingUser ? 'new-password' : 'new-password'}
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
                 maxLength={128}
                 minLength={editingUser ? undefined : 8}
                 onChange={(event) => updateFormField('password', event.target.value)}
@@ -524,7 +524,7 @@ function UsersPage() {
               <span className="text-sm font-semibold text-zinc-800">Confirm password</span>
               <input
                 autoComplete="new-password"
-                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+                className="mt-2 w-full rounded-md border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-950 outline-none transition placeholder:text-zinc-400 focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
                 maxLength={128}
                 minLength={editingUser ? undefined : 8}
                 onChange={(event) => updateFormField('confirmPassword', event.target.value)}
@@ -561,7 +561,7 @@ function UsersPage() {
               Cancel
             </button>
             <button
-              className="inline-flex items-center gap-2 rounded-md bg-[#f36f4e] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#dc5f42] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-md bg-[#00776f] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#005950] disabled:cursor-not-allowed disabled:opacity-60"
               disabled={isSaving}
               type="submit"
             >

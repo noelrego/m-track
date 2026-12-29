@@ -385,10 +385,14 @@ function AiAssistPage() {
       <header className="page-head">
         <h1>AI Assist</h1>
         <span className="actions muted">
-          <Sparkles size={20} color="#f45d48" /> Draft mode
+          <Sparkles size={20} color="#00776f" /> Draft mode
         </span>
       </header>
-      {messages.length === initialMessages.length && <div className="ai-wave" />}
+      {messages.length === initialMessages.length && (
+        <div className="ai-wave" aria-hidden="true">
+          <Sparkles size={36} />
+        </div>
+      )}
       <p className="muted">
         When you send a message, OpenRouter and its AI provider process your text, current draft,
         local date, tags and categories. You can also enter expenses manually.
@@ -438,7 +442,7 @@ function AiAssistPage() {
             ))}
             {isSending ? (
               <div className="flex justify-start">
-                <div className="inline-flex items-center gap-2 rounded-lg border border-[#eadfd5] bg-[#fbfaf7] px-4 py-3 text-sm font-semibold text-zinc-500">
+                <div className="inline-flex items-center gap-2 rounded-lg border border-[#d9e8e6] bg-[#f1f9f7] px-4 py-3 text-sm font-semibold text-zinc-500">
                   <Loader2 className="animate-spin" size={15} />
                   Preparing draft...
                 </div>
@@ -448,11 +452,11 @@ function AiAssistPage() {
 
           <div className="composer">
             {pendingText ? (
-              <div className="flex flex-col gap-3 rounded-md border border-[#eadfd5] bg-[#fbfaf7] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 rounded-md border border-[#d9e8e6] bg-[#f1f9f7] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                 {isEditingPendingText ? (
                   <textarea
                     aria-label="Edit voice text"
-                    className="min-h-16 w-full flex-1 resize-none rounded-md border border-[#f36f4e]/40 bg-white px-2.5 py-2 text-xs font-semibold leading-5 text-zinc-700 outline-none focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+                    className="min-h-16 w-full flex-1 resize-none rounded-md border border-[#00776f]/40 bg-white px-2.5 py-2 text-xs font-semibold leading-5 text-zinc-700 outline-none focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
                     onChange={(event) => setPendingText(event.target.value)}
                     onFocus={(event) => keepFocusedControlVisible(event.currentTarget)}
                     value={pendingText}
@@ -467,7 +471,7 @@ function AiAssistPage() {
                     aria-label={
                       isEditingPendingText ? 'Finish editing voice text' : 'Edit voice text'
                     }
-                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-[#eadfd5] bg-white px-3 text-xs font-bold text-zinc-500 transition hover:border-[#66bfb6] hover:text-[#287d74] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-[#d9e8e6] bg-white px-3 text-xs font-bold text-zinc-500 transition hover:border-[#66bfb6] hover:text-[#287d74] disabled:cursor-not-allowed disabled:opacity-60"
                     disabled={isSending}
                     onClick={() => setIsEditingPendingText((isEditing) => !isEditing)}
                     type="button"
@@ -477,7 +481,7 @@ function AiAssistPage() {
                   </button>
                   <button
                     aria-label="Clear voice text"
-                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-[#eadfd5] bg-white px-3 text-xs font-bold text-zinc-500 transition hover:border-rose-200 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-[#d9e8e6] bg-white px-3 text-xs font-bold text-zinc-500 transition hover:border-rose-200 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-60"
                     disabled={isSending}
                     onClick={handleClearPendingText}
                     type="button"
@@ -486,7 +490,7 @@ function AiAssistPage() {
                     Clear
                   </button>
                   <button
-                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-[#f36f4e] px-3 text-xs font-bold text-white transition hover:bg-[#dc5f42] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-[#00776f] px-3 text-xs font-bold text-white transition hover:bg-[#005950] disabled:cursor-not-allowed disabled:opacity-60"
                     disabled={isSending}
                     onClick={handleSend}
                     type="button"
@@ -501,8 +505,8 @@ function AiAssistPage() {
                 </div>
               </div>
             ) : isSending ? (
-              <div className="flex items-center gap-3 rounded-md border border-[#eadfd5] bg-[#fbfaf7] px-3 py-2.5">
-                <div className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-[#f36f4e]">
+              <div className="flex items-center gap-3 rounded-md border border-[#d9e8e6] bg-[#f1f9f7] px-3 py-2.5">
+                <div className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-[#00776f]">
                   <Loader2 className="animate-spin" size={18} />
                 </div>
                 <p className="min-w-0 flex-1 text-xs font-semibold leading-5 text-zinc-500">
@@ -510,8 +514,8 @@ function AiAssistPage() {
                 </p>
               </div>
             ) : isFinalizingSpeech ? (
-              <div className="flex items-center gap-3 rounded-md border border-[#eadfd5] bg-[#fbfaf7] px-3 py-2.5">
-                <div className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-[#f36f4e]">
+              <div className="flex items-center gap-3 rounded-md border border-[#d9e8e6] bg-[#f1f9f7] px-3 py-2.5">
+                <div className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-[#00776f]">
                   <Loader2 className="animate-spin" size={18} />
                 </div>
                 <p className="min-w-0 flex-1 text-xs font-semibold leading-5 text-zinc-500">
@@ -546,15 +550,15 @@ function AiAssistPage() {
                   aria-pressed={isRecording}
                   className={`relative grid size-11 shrink-0 place-items-center rounded-full text-white shadow-xl transition ${
                     isRecording
-                      ? 'animate-pulse bg-[#f36f4e] shadow-[#f36f4e]/40'
-                      : 'bg-[#f55742] shadow-red-200/30 hover:bg-red-500'
+                      ? 'animate-pulse bg-red-600 shadow-red-500/40'
+                      : 'bg-[#00776f] shadow-[#00776f]/30 hover:bg-teal-800'
                   }`}
                   onClick={handleMicClick}
                   type="button"
                 >
                   {isRecording ? (
                     <>
-                      <span className="absolute inset-0 animate-ping rounded-full bg-[#f36f4e]/30" />
+                      <span className="absolute inset-0 animate-ping rounded-full bg-[#00776f]/30" />
                       <MicOff className="relative" size={20} />
                     </>
                   ) : (
@@ -727,7 +731,7 @@ function EditableTagsField({
 
   if (isEditing && !disabled) {
     return (
-      <div className="rounded-md bg-[#fbfaf7] px-3 py-2 sm:col-span-3">
+      <div className="rounded-md bg-[#f1f9f7] px-3 py-2 sm:col-span-3">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[11px] font-bold uppercase text-zinc-400">Tags</p>
           <button
@@ -749,7 +753,7 @@ function EditableTagsField({
                     'inline-flex min-h-6 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold leading-none transition',
                     isSelected
                       ? 'border-[#66bfb6] bg-[#66bfb6] text-white'
-                      : 'border-[#eadfd5] bg-white text-zinc-600 hover:border-[#66bfb6] hover:text-[#287d74]',
+                      : 'border-[#d9e8e6] bg-white text-zinc-600 hover:border-[#66bfb6] hover:text-[#287d74]',
                   ].join(' ')}
                   key={tag.id}
                   onClick={() => toggleTag(tag)}
@@ -773,7 +777,7 @@ function EditableTagsField({
   return (
     <button
       aria-label="Change expense tags"
-      className="group rounded-md bg-[#fbfaf7] px-3 py-2 text-left transition hover:bg-[#f0faf8] disabled:cursor-default"
+      className="group rounded-md bg-[#f1f9f7] px-3 py-2 text-left transition hover:bg-[#f0faf8] disabled:cursor-default"
       disabled={disabled}
       onClick={() => setIsEditing(true)}
       type="button"
@@ -807,7 +811,7 @@ function EditableCategoryField({
 
   if (isEditing && !disabled) {
     return (
-      <label className="rounded-md bg-[#fbfaf7] px-3 py-2">
+      <label className="rounded-md bg-[#f1f9f7] px-3 py-2">
         <span className="text-[11px] font-bold uppercase text-zinc-400">Category</span>
         <span className="mt-1 flex items-center gap-1.5">
           <select
@@ -841,7 +845,7 @@ function EditableCategoryField({
   return (
     <button
       aria-label="Change expense category"
-      className="group rounded-md bg-[#fbfaf7] px-3 py-2 text-left transition hover:bg-[#f0faf8] disabled:cursor-default"
+      className="group rounded-md bg-[#f1f9f7] px-3 py-2 text-left transition hover:bg-[#f0faf8] disabled:cursor-default"
       disabled={disabled}
       onClick={() => setIsEditing(true)}
       type="button"
@@ -873,7 +877,7 @@ function EditableDateField({
 
   if (isEditing && !disabled) {
     return (
-      <label className="rounded-md bg-[#fbfaf7] px-3 py-2">
+      <label className="rounded-md bg-[#f1f9f7] px-3 py-2">
         <span className="text-[11px] font-bold uppercase text-zinc-400">Date</span>
         <span className="mt-1 flex items-center gap-1.5">
           <CalendarDays className="shrink-0 text-zinc-400" size={14} />
@@ -895,7 +899,7 @@ function EditableDateField({
   return (
     <button
       aria-label="Change expense date"
-      className="group rounded-md bg-[#fbfaf7] px-3 py-2 text-left transition hover:bg-[#f0faf8] disabled:cursor-default"
+      className="group rounded-md bg-[#f1f9f7] px-3 py-2 text-left transition hover:bg-[#f0faf8] disabled:cursor-default"
       disabled={disabled}
       onClick={() => setIsEditing(true)}
       type="button"
@@ -924,7 +928,7 @@ function EditableNoteField({
 
   if (isEditing && !disabled) {
     return (
-      <label className="mt-3 block rounded-md bg-[#fbfaf7] px-3 py-2">
+      <label className="mt-3 block rounded-md bg-[#f1f9f7] px-3 py-2">
         <span className="text-[11px] font-bold uppercase text-zinc-400">Note</span>
         <textarea
           aria-label="Edit expense note"
@@ -944,7 +948,7 @@ function EditableNoteField({
   return (
     <button
       aria-label="Edit expense note"
-      className="group mt-3 block w-full rounded-md bg-[#fbfaf7] px-3 py-2 text-left transition hover:bg-[#f0faf8] disabled:cursor-default"
+      className="group mt-3 block w-full rounded-md bg-[#f1f9f7] px-3 py-2 text-left transition hover:bg-[#f0faf8] disabled:cursor-default"
       disabled={disabled}
       onClick={() => setIsEditing(true)}
       type="button"

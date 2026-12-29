@@ -1,3 +1,4 @@
+import { CountUp } from '../../shared/components/CountUp';
 import { ResponsivePie } from '@nivo/pie';
 import { Loader2 } from 'lucide-react';
 import { formatInr } from '../../shared/utils/money';
@@ -73,7 +74,9 @@ export function CategorySpendingDonut({ data, isLoading, rangeLabel }: CategoryS
 
             <div className="ring-total">
               <small>Total spent</small>
-              <strong>{formatInr(totalPaise)}</strong>
+              <strong>
+                <CountUp value={totalPaise} />
+              </strong>
             </div>
           </div>
           <div>

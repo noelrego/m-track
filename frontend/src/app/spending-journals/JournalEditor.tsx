@@ -102,7 +102,7 @@ export function JournalEditor({
           </button>
           <button
             disabled={saving || !name.trim()}
-            className="inline-flex items-center gap-2 rounded-md bg-[#f36f4e] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md bg-[#00776f] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
           >
             {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
             {journal ? 'Save changes' : 'Create journal'}

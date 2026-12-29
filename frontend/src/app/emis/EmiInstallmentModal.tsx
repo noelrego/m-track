@@ -174,7 +174,7 @@ export function EmiInstallmentModal({
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div>
           <p className="text-xs font-semibold text-zinc-800">Apply changes to</p>
-          <div className="mt-1.5 grid grid-cols-2 rounded-md border border-zinc-200 bg-white p-1">
+          <div className="mt-1.5 segmented">
             {(
               [
                 ['single', 'This installment'],
@@ -182,12 +182,7 @@ export function EmiInstallmentModal({
               ] as [EmiEditScope, string][]
             ).map(([value, label]) => (
               <button
-                className={[
-                  'rounded-md px-3 py-2 text-xs font-bold transition',
-                  scope === value
-                    ? 'bg-zinc-950 text-white'
-                    : 'text-zinc-500 hover:text-zinc-900',
-                ].join(' ')}
+                aria-pressed={scope === value}
                 key={value}
                 onClick={() => setScope(value)}
                 type="button"
@@ -201,7 +196,7 @@ export function EmiInstallmentModal({
         {scope === 'future' ? (
           <div>
             <p className="text-xs font-semibold text-zinc-800">Amount entered as</p>
-            <div className="mt-1.5 grid grid-cols-2 rounded-md border border-[#d8e9e6] bg-[#f5fbfa] p-1">
+            <div className="mt-1.5 segmented">
               {(
                 [
                   ['monthly', 'Monthly EMI'],
@@ -209,12 +204,7 @@ export function EmiInstallmentModal({
                 ] as [EmiAmountMode, string][]
               ).map(([value, label]) => (
                 <button
-                  className={[
-                    'rounded-md px-3 py-2 text-xs font-bold transition',
-                    amountMode === value
-                      ? 'bg-[#66bfb6] text-white'
-                      : 'text-zinc-500 hover:text-zinc-900',
-                  ].join(' ')}
+                  aria-pressed={amountMode === value}
                   key={value}
                   onClick={() => setAmountMode(value)}
                   type="button"
@@ -331,7 +321,7 @@ export function EmiInstallmentModal({
             Cancel
           </button>
           <button
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#66bfb6] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#4fa89f] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 primary-btn disabled:opacity-60"
             disabled={isSaving}
             type="submit"
           >

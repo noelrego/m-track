@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  ArrowUpRight,
   ArrowDown,
   ArrowUp,
   BookOpen,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Brand, Art, SymbolIcon } from '../../shared/components/Visuals';
 import { categoryColors } from '../reports/category-colors';
+import { CountUp } from '../../shared/components/CountUp';
 import { getInitials } from '../users/user-display';
 import { useQuickAdd } from '../layout/AppShell';
 import { Link } from 'react-router-dom';
@@ -143,9 +145,10 @@ function HomePage() {
       <span className="desktop-only">AI Assist</span>
     </Link>
   );
-  const amount = formatInr(total);
-  return (
-    <section className="home">
+  const digits = formatInr(total).length;
+  const period = insights?.currentMonthAllExpense.monthName.split(' ')[0] ?? 'Monthly';
+  const spendingOverview = (
+    <div className="ocean">
       <header className="page-head">
         <h1 className="desktop-only">Dashboard</h1>
         <div className="mobile-only">
@@ -178,25 +181,55 @@ function HomePage() {
           </button>
         </p>
       )}
-      <div className="hero" aria-busy={isLoading}>
-        <b>{insights?.currentMonthAllExpense.monthName.split(' ')[0] ?? 'Monthly'} spending</b>
-        <strong className={'figure ' + (amount.length > 9 ? 'long' : '')}>
-          {insights ? amount : '—'}
+      <div className="home-total" aria-busy={isLoading}>
+        <h2>{period} spending</h2>
+        <strong
+          className="figure"
+          style={{ '--digits': Math.max(digits, 7) } as React.CSSProperties}
+        >
+          {insights ? <CountUp value={total} /> : '—'}
         </strong>
         {prev && (prev.totalPaise > 0 || total > 0) && (
-          <small>
-            {diff < 0 ? (
-              <ArrowDown size={19} color="#00826b" />
-            ) : diff > 0 ? (
-              <ArrowUp size={19} color="#bb382b" />
-            ) : null}
-            {diff === 0
-              ? 'Same as'
-              : formatInr(Math.abs(diff)) + (diff < 0 ? ' less than' : ' more than')}{' '}
-            {prev.monthName.split(' ')[0]}
-          </small>
+          <div className="comparison">
+            {diff < 0 ? <ArrowDown size={19} /> : diff > 0 ? <ArrowUp size={19} /> : null}
+            <span>
+              {diff === 0 ? (
+                'Same as'
+              ) : (
+                <>
+                  <CountUp value={Math.abs(diff)} />
+                  {diff < 0 ? ' less than' : ' more than'}
+                </>
+              )}{' '}
+              {prev.monthName.split(' ')[0]}
+            </span>
+          </div>
         )}
       </div>
+      {weekly && total > 0 && <WeeklyExpenseChart key={weekly.monthKey} data={weekly} />}
+    </div>
+  );
+
+  const spendingDetails = (
+    <div className="shore">
+      <svg
+        className="shore-edge"
+        viewBox="0 0 390 50"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M-1 46 C51 -14 106 63 233 24 S369 9 391 18 L391 52 H-1 Z"
+          fill="var(--sea-glass)"
+        />
+        <path
+          d="M-1 46 C51 -14 106 63 233 24 S369 9 391 18"
+          fill="none"
+          stroke="white"
+          strokeWidth="1.5"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
       {!total && insights && (
         <div className="first-use">
           <Art type="receipt" />
@@ -208,7 +241,7 @@ function HomePage() {
           </button>
         </div>
       )}
-      <div className="dashboard-grid">
+      <div className={total ? 'dashboard-grid' : 'empty-links'}>
         {total > 0 && (
           <>
             <section className="category-list">
@@ -219,13 +252,13 @@ function HomePage() {
                   aria-expanded={showAll}
                   onClick={() => setShowAll(!showAll)}
                 >
-                  {showAll ? 'Show less' : 'See all'}
+                  {showAll ? 'Show less' : 'See all'} <ArrowUpRight size={18} />
                 </button>
                 <Link className="text-btn desktop-only" to="/reports">
                   View report
                 </Link>
               </div>
-              <div className="share-bar">
+              <div className={'share-bar ' + (showAll ? '' : 'desktop-only')} aria-hidden="true">
                 {categories.map((c) => (
                   <span
                     key={c.normalizedName}
@@ -242,10 +275,16 @@ function HomePage() {
                   className={'category-row ' + (i > 2 && !showAll ? 'desktop-only' : '')}
                   title={c.count + ' expenses'}
                 >
-                  <span style={{ backgroundColor: categoryColors[c.normalizedName] }} />
+                  <SymbolIcon kind={c.normalizedName} />
                   <b>{c.categoryName}</b>
-                  {showAll && <small>{c.count} entries</small>}
-                  <strong>{formatInr(c.totalPaise)}</strong>
+                  {showAll && (
+                    <small>
+                      {c.count} {c.count === 1 ? 'entry' : 'entries'}
+                    </small>
+                  )}
+                  <strong>
+                    <CountUp value={c.totalPaise} />
+                  </strong>
                 </div>
               ))}
               {showAll && (
@@ -281,37 +320,32 @@ function HomePage() {
                 <small>No Needs, Wants or Extra expenses yet.</small>
               )}
             </section>
-            <WeeklyExpenseChart data={weekly} />
           </>
         )}
         <section className="home-links">
+          {journals && (
+            <Link to="/spending-journals" className="line-row journal-shortcut">
+              <BookOpen size={23} />{' '}
+              <b>
+                <CountUp value={journals.openJournals} currency={false} /> open{' '}
+                {journals.openJournals === 1 ? 'journal' : 'journals'}
+              </b>
+              <ArrowRight className="ml-auto" size={22} />
+            </Link>
+          )}
           {emi && (
             <Link to="/emis" className="line-row">
-              <span className="symbol" data-tone="emis">
-                <Landmark />
-              </span>
+              <Landmark size={23} />
               <div className="line-copy">
                 <b>
-                  {emi.activePlanCount} active {emi.activePlanCount === 1 ? 'EMI' : 'EMIs'}
+                  <CountUp currency={false} value={emi.activePlanCount} /> active{' '}
+                  {emi.activePlanCount === 1 ? 'EMI' : 'EMIs'}
                 </b>
                 <small>Monthly commitment</small>
               </div>
-              <span className="value">{formatInr(emi.monthlyCommitmentPaise)}</span>
-              <ChevronRight size={17} />
-            </Link>
-          )}
-          {journals && (
-            <Link to="/spending-journals" className="line-row">
-              <span className="symbol" data-tone="journals">
-                <BookOpen />
+              <span className="value">
+                <CountUp value={emi.monthlyCommitmentPaise} />
               </span>
-              <div className="line-copy">
-                <b>
-                  {journals.totalJournals} {journals.totalJournals === 1 ? 'journal' : 'journals'}
-                </b>
-                <small>All-time spend</small>
-              </div>
-              <span className="value">{formatInr(journals.totalPaise)}</span>
               <ChevronRight size={17} />
             </Link>
           )}
@@ -321,14 +355,17 @@ function HomePage() {
         <summary>Monthly comparison</summary>
         {prev && (
           <p>
-            {prev.monthName} spending <b>{formatInr(prev.totalPaise)}</b>
+            {prev.monthName} spending{' '}
+            <b>
+              <CountUp value={prev.totalPaise} />
+            </b>
           </p>
         )}
         {insights && (
           <p>
             Needs + Wants{' '}
             <b>
-              {formatInr(insights.currentMonthNeedsWants.totalPaise)} ·{' '}
+              <CountUp value={insights.currentMonthNeedsWants.totalPaise} /> ·{' '}
               {total ? Math.round((insights.currentMonthNeedsWants.totalPaise / total) * 100) : 0}%
             </b>
           </p>
@@ -336,7 +373,10 @@ function HomePage() {
         {emi && (
           <>
             <p>
-              EMI balance <b>{formatInr(emi.remainingPaise)}</b>
+              EMI balance{' '}
+              <b>
+                <CountUp value={emi.remainingPaise} />
+              </b>
             </p>
             <p>
               Installments paid{' '}
@@ -351,7 +391,16 @@ function HomePage() {
           <p>
             Journals{' '}
             <b>
-              {journals.openJournals} open · {journals.completedJournals} closed
+              {journals.totalJournals} total · {journals.openJournals} open ·{' '}
+              {journals.completedJournals} closed
+            </b>
+          </p>
+        )}
+        {journals && (
+          <p>
+            All-time journal spend{' '}
+            <b>
+              <CountUp value={journals.totalPaise} />
             </b>
           </p>
         )}
@@ -367,6 +416,13 @@ function HomePage() {
       <button className="text-btn mobile-only" onClick={() => loadDashboard()} disabled={isLoading}>
         <RefreshCcw size={16} /> Refresh dashboard
       </button>
+    </div>
+  );
+
+  return (
+    <section className="home">
+      {spendingOverview}
+      {spendingDetails}
     </section>
   );
 }

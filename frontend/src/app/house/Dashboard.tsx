@@ -1,3 +1,4 @@
+import { CountUp } from '../../shared/components/CountUp';
 import { ChevronRight, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import { saveHouse } from './api';
@@ -126,14 +127,16 @@ export function Stages({ project, edit }: { project: Project; edit: StageAction 
 type Summary = ReturnType<typeof totals>;
 function Budget({ t, budget, edit }: { t: Summary; budget?: number; edit: () => void }) {
   const left = budget ? budget - t.total : 0;
-  const amount = money(budget ? Math.abs(left) : t.total);
+  const paise = budget ? Math.abs(left) : t.total;
   return (
     <section className="budget">
       <button onClick={edit} className="hero" aria-label="Edit project budget">
         <b className={left < 0 ? 'late' : ''}>
           {!budget ? 'Total billed' : left < 0 ? 'Over budget' : 'Budget left'}
         </b>
-        <strong className={'figure ' + (amount.length > 8 ? 'long' : '')}>{amount}</strong>
+        <strong className={'figure ' + (money(paise).length > 8 ? 'long' : '')}>
+          <CountUp value={paise} />
+        </strong>
         <small>
           {budget ? 'of ' + money(budget) : 'Set budget'} <Pencil size={14} />
         </small>
@@ -142,11 +145,15 @@ function Budget({ t, budget, edit }: { t: Summary; budget?: number; edit: () => 
       <div className="two budget-totals">
         <div>
           <small>Paid</small>
-          <strong>{money(t.paid)}</strong>
+          <strong>
+            <CountUp value={t.paid} />
+          </strong>
         </div>
         <div>
           <small>Unpaid bills</small>
-          <strong>{money(t.due)}</strong>
+          <strong>
+            <CountUp value={t.due} />
+          </strong>
         </div>
       </div>
       {budget ? (

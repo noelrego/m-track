@@ -1,12 +1,12 @@
 {
-  "name": "SpendWise",
-  "short_name": "SpendWise",
+  "name": "M-Track",
+  "short_name": "M-Track",
   "description": "Track expenses, reports, tags, and AI-assisted voice entries.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#fbfaf7",
-  "theme_color": "#f36f4e",
+  "background_color": "#f6f9f8",
+  "theme_color": "#e5f8f5",
   "orientation": "portrait",
   "categories": ["finance", "productivity"],
   "icons": [

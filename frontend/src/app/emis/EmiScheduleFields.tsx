@@ -30,7 +30,7 @@ export function EmiScheduleFields({
       : '';
 
   return (
-    <div className="space-y-3.5 rounded-md border border-[#d8e9e6] bg-[#f5fbfa] p-3.5">
+    <div className="emi-fields space-y-3.5">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-xs font-semibold text-zinc-800">EMI name</span>
@@ -63,7 +63,7 @@ export function EmiScheduleFields({
 
       <div>
         <p className="text-xs font-semibold text-zinc-800">Amount entered as</p>
-        <div className="mt-1.5 grid grid-cols-2 rounded-md border border-[#d8e9e6] bg-white p-1">
+        <div className="mt-1.5 segmented">
           {(
             [
               ['monthly', 'Monthly EMI'],
@@ -71,12 +71,7 @@ export function EmiScheduleFields({
             ] as [EmiAmountMode, string][]
           ).map(([mode, label]) => (
             <button
-              className={[
-                'rounded-md px-3 py-2 text-xs font-bold transition',
-                value.amountMode === mode
-                  ? 'bg-[#66bfb6] text-white shadow-sm'
-                  : 'text-zinc-500 hover:text-zinc-900',
-              ].join(' ')}
+              aria-pressed={value.amountMode === mode}
               disabled={disabled}
               key={mode}
               onClick={() => onChange('amountMode', mode)}
@@ -88,8 +83,8 @@ export function EmiScheduleFields({
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label className="block">
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block col-span-2">
           <span className="text-xs font-semibold text-zinc-800">First EMI date</span>
           <span className="mt-1.5 flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm focus-within:border-[#66bfb6] focus-within:ring-4 focus-within:ring-[#66bfb6]/10">
             <CalendarDays className="text-zinc-400" size={14} />
@@ -144,7 +139,7 @@ export function EmiScheduleFields({
       </div>
 
       {amountPaise && hasValidMonths ? (
-        <div className="grid gap-2 rounded-md bg-white px-3 py-2.5 text-xs sm:grid-cols-3">
+        <div className="emi-summary">
           <SummaryValue label="Monthly" value={formatInr(monthlyPaise)} />
           <SummaryValue label="Installments" value={String(numberOfMonths)} />
           <SummaryValue
@@ -160,7 +155,7 @@ export function EmiScheduleFields({
 function SummaryValue({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="font-semibold text-zinc-400">{label}</p>
+      <p className="font-semibold text-zinc-600">{label}</p>
       <p className="mt-0.5 font-bold text-zinc-800">{value}</p>
     </div>
   );

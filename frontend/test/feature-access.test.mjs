@@ -25,6 +25,9 @@ const { default: More } = await load('navigation/MorePage.tsx');
 const { default: Journals } = await load('spending-journals/SpendingJournalsPage.tsx');
 const { default: AiAssist } = await load('ai-assist/AiAssistPage.tsx');
 const { featureForApi } = await vite.ssrLoadModule('/src/common/features.ts');
+const { countFrame, CountUp } = await vite.ssrLoadModule('/src/shared/components/CountUp.tsx');
+const { spendingCurve, WeeklyExpenseChart } = await load('home/WeeklyExpenseChart.tsx');
+
 const render = (component, props, children) =>
   renderToStaticMarkup(h(MemoryRouter, null, h(component, props, children)));
 const catalog = [
@@ -102,4 +105,38 @@ test('switches expose independent states and names, respect role defaults and lo
     /Future option/,
   );
   assert.match(render(AiAssist), /OpenRouter.*current draft.*tags and categories/s);
+});
+
+test('animated totals keep paise precision and expose a single stable accessible value', () => {
+  assert.equal(countFrame(12300, 0, true), 0);
+  assert.equal(countFrame(12300, 0.5, true), 6200);
+  assert.equal(countFrame(12345, 1, true), 12345);
+  assert.equal(countFrame(100, 0.5, false), 50);
+  const markup = render(CountUp, { value: 12345 });
+  assert.match(markup, /class="sr-only">₹123\.45</);
+  assert.match(markup, /aria-hidden="true"/);
+});
+
+test('weekly chart has a flat zero state and one labelled control per week', () => {
+  assert.equal(spendingCurve([]).path, '');
+  assert.equal(render(WeeklyExpenseChart, { data: { weeks: [] } }), '');
+  const flat = spendingCurve([0, 0, 0, 0]);
+  assert.doesNotMatch(flat.path, /NaN|Infinity/);
+  assert.equal(new Set(flat.points.map((point) => point.y)).size, 1);
+  for (const length of [4, 5]) {
+    const weeks = Array.from({ length }, (_, i) => ({
+      weekNumber: i + 1,
+      label: 'Week ' + (i + 1),
+      startDate: '2020-01-01',
+      endDate: '2020-01-07',
+      needsTotalPaise: 100,
+      wantsTotalPaise: 200,
+      extraTotalPaise: i,
+    }));
+    const markup = render(WeeklyExpenseChart, { data: { weeks } });
+    assert.equal(markup.match(/<button/g)?.length, length);
+    assert.equal(markup.match(/aria-pressed="true"/g)?.length, 1);
+    assert.match(markup, /aria-label="Week 1, ₹3"/);
+    assert.match(markup, /aria-label="Week 2, ₹3\.01"/);
+  }
 });

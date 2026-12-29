@@ -7,7 +7,7 @@ interface TagExpenseLineChartProps {
 }
 
 const tagTrendPalette = [
-  '#f36f4e',
+  '#00776f',
   '#287d75',
   '#8d78d6',
   '#f5b33d',

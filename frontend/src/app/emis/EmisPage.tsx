@@ -1,3 +1,4 @@
+import { CountUp } from "../../shared/components/CountUp";
 import { SymbolIcon } from "../../shared/components/Visuals";
 import { useQuickAdd } from "../layout/AppShell";
 import { useEffect, useState } from "react";
@@ -242,7 +243,7 @@ function EmisPage() {
   const plans = data?.plans ?? [];
 
   const active = plans.filter((p) => p.status === "active");
-  const commitment = formatInr(active.reduce((sum, p) => sum + p.currentMonthlyPaise, 0));
+  const monthlyPaise = active.reduce((sum, p) => sum + p.currentMonthlyPaise, 0);
   return (
     <section className="plans">
       <header className="page-head">
@@ -264,9 +265,12 @@ function EmisPage() {
       </header>
       <div className="hero violet">
         <b>Monthly commitment</b>
-        <strong className={"figure " + (commitment.length > 9 ? "long" : "")}>
-          {data ? commitment : "—"}
+        <strong className={"figure " + (formatInr(monthlyPaise).length > 9 ? "long" : "")}>
+          {data ? <CountUp value={monthlyPaise} /> : "—"}
         </strong>
+        <span className="installment-dial" aria-hidden="true">
+          <Landmark size={38} />
+        </span>
         <small>
           {active.length} active {active.length === 1 ? "plan" : "plans"}
         </small>
@@ -319,13 +323,13 @@ function EmisPage() {
           ))}
         </div>
       ) : (
-        <div className="rounded-3xl bg-white/50 px-5 py-14 text-center shadow-xl shadow-[#dfb49f]/10">
+        <div className="rounded-3xl bg-white/50 px-5 py-14 text-center shadow-xl shadow-[#9dbdbb]/10">
           <div className="mx-auto grid size-12 place-items-center rounded-md bg-[#edf9f7] text-[#287d75]">
             <Landmark size={20} />
           </div>
           <p className="mt-3 text-sm font-bold text-zinc-800">No EMI plans yet</p>
           <button
-            className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#f36f4e] px-3 py-2 text-xs font-bold text-white"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#00776f] px-3 py-2 text-xs font-bold text-white"
             onClick={() => setIsAddOpen(true)}
             type="button"
           >
@@ -336,7 +340,7 @@ function EmisPage() {
       )}
 
       {(data?.legacyExpenseCount ?? 0) > 0 ? (
-        <section className="border-t border-[#eadfd5] pt-6">
+        <section className="border-t border-[#d9e8e6] pt-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="text-lg font-bold text-zinc-950">Previous EMI entries</h3>
@@ -500,7 +504,7 @@ function EmiPlanRow({
         {detail ? (
           <motion.div
             animate={{ height: "auto", opacity: 1 }}
-            className="overflow-hidden border-t border-[#eadfd5]"
+            className="overflow-hidden border-t border-[#d9e8e6]"
             exit={{ height: 0, opacity: 0 }}
             initial={{ height: 0, opacity: 0 }}
           >
@@ -528,7 +532,7 @@ function InstallmentTable({
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[780px] text-left text-sm">
-        <thead className="bg-[#fbfaf7] text-[10px] uppercase text-zinc-400">
+        <thead className="bg-[#f1f9f7] text-[10px] uppercase text-zinc-400">
           <tr>
             <th className="px-5 py-3 font-bold">Month</th>
             <th className="px-5 py-3 font-bold">Amount</th>
@@ -628,7 +632,7 @@ function LegacyExpenses({ expenses }: { expenses: ExpenseItem[] }) {
   return (
     <div className="mt-4 overflow-x-auto rounded-3xl bg-white/50">
       <table className="w-full min-w-[620px] text-left text-sm">
-        <thead className="bg-[#fbfaf7] text-[10px] uppercase text-zinc-400">
+        <thead className="bg-[#f1f9f7] text-[10px] uppercase text-zinc-400">
           <tr>
             <th className="px-4 py-3 font-bold">Date</th>
             <th className="px-4 py-3 font-bold">Amount</th>
@@ -712,11 +716,7 @@ function PlanMetadataModal({
           >
             Cancel
           </button>
-          <button
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#66bfb6] px-3 py-2 text-xs font-bold text-white disabled:opacity-60"
-            disabled={isSaving}
-            type="submit"
-          >
+          <button className="primary-btn" disabled={isSaving} type="submit">
             {isSaving ? <Loader2 className="animate-spin" size={14} /> : <Pencil size={14} />}
             Save
           </button>

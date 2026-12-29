@@ -1,13 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SpendWise">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52" role="img" aria-label="M-Track">
   <defs>
-    <linearGradient id="bg" x1="84" y1="68" x2="430" y2="446" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#f36f4e"/>
-      <stop offset="1" stop-color="#e7a083"/>
+    <linearGradient id="teal" x2="0.1" y2="1">
+      <stop stop-color="#003b4c"/>
+      <stop offset=".72" stop-color="#00968f"/>
+      <stop offset="1" stop-color="#6ef6d8"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <rect x="112" y="132" width="288" height="232" rx="42" fill="none" stroke="#ffffff" stroke-width="30"/>
-  <path d="M150 204h164" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round"/>
-  <path d="M328 244h46c17 0 30 13 30 30v48c0 17-13 30-30 30h-46c-17 0-30-13-30-30v-48c0-17 13-30 30-30Z" fill="none" stroke="#ffffff" stroke-width="26"/>
-  <circle cx="346" cy="298" r="13" fill="#ffffff"/>
+  <rect width="52" height="52" fill="url(#teal)" rx="14"/>
+  <g fill="white" transform="translate(6 11)">
+    <path d="M0 25 5 3Q6 0 9 2L35 23 29 27Q28 28 26 27L8 13 4 26Q0 29 0 25Z"/>
+    <path d="M40 25 35 3Q34 0 31 2L5 23 11 27Q12 28 14 27L32 13 36 26Q40 29 40 25Z" opacity=".87"/>
+  </g>
 </svg>

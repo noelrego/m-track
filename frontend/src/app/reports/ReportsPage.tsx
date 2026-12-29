@@ -226,12 +226,12 @@ function ReportsPage() {
         <label className="relative inline-flex w-fit">
           <span className="sr-only">Report range</span>
           <CalendarDays
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#f36f4e]"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#00776f]"
             size={14}
           />
           <select
             aria-label="Report range"
-            className="h-10 appearance-none rounded-md border border-[#eadfd5] bg-white py-2 pl-9 pr-9 text-xs font-bold text-zinc-700 shadow-lg shadow-[#dfb49f]/15 outline-none transition hover:border-[#f36f4e]/40 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+            className="h-10 appearance-none rounded-md border border-[#d9e8e6] bg-white py-2 pl-9 pr-9 text-xs font-bold text-zinc-700 shadow-lg shadow-[#9dbdbb]/15 outline-none transition hover:border-[#00776f]/40 focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
             onChange={(event) => handleMonthWindowChange(event.target.value)}
             value={selectedMonthWindow}
           >
@@ -248,7 +248,7 @@ function ReportsPage() {
         </label>
       </div>
       <motion.section
-        className="min-w-0 rounded-lg border border-[#eadfd5] bg-white p-5 shadow-xl shadow-[#dfb49f]/15 sm:p-6"
+        className="min-w-0 rounded-lg border border-[#d9e8e6] bg-white p-5 shadow-xl shadow-[#9dbdbb]/15 sm:p-6"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28, ease: 'easeOut' }}
@@ -261,14 +261,14 @@ function ReportsPage() {
             </p>
           </div>
 
-          <div className="inline-flex h-9 w-fit items-center gap-2 rounded-md bg-[#fff0eb] px-3 py-2 text-sm font-bold text-[#b1462d]">
+          <div className="inline-flex h-9 w-fit items-center gap-2 rounded-md bg-[#dff5ee] px-3 py-2 text-sm font-bold text-[#005a56]">
             <TrendingUp size={16} />
             {formatInr(monthlyTotalPaise)}
           </div>
         </div>
 
         {isLoading && !monthlyExpense ? (
-          <div className="mt-5 grid h-[260px] place-items-center rounded-lg bg-[#fbfaf7] text-sm text-zinc-500">
+          <div className="mt-5 grid h-[260px] place-items-center rounded-lg bg-[#f1f9f7] text-sm text-zinc-500">
             <span className="inline-flex items-center gap-2">
               <Loader2 className="animate-spin" size={16} />
               Loading trend...
@@ -282,7 +282,7 @@ function ReportsPage() {
       </motion.section>
 
       <motion.section
-        className="w-full rounded-lg border border-[#eadfd5] bg-white p-5 shadow-xl shadow-[#dfb49f]/15 sm:p-6"
+        className="w-full rounded-lg border border-[#d9e8e6] bg-white p-5 shadow-xl shadow-[#9dbdbb]/15 sm:p-6"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28, ease: 'easeOut', delay: 0.08 }}
@@ -300,7 +300,7 @@ function ReportsPage() {
               <span className="sr-only">Category filter</span>
               <select
                 aria-label="Category filter"
-                className="h-9 appearance-none rounded-md border border-[#eadfd5] bg-white px-3 py-2 pr-8 text-xs font-bold text-zinc-700 outline-none transition hover:border-[#f36f4e]/40 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+                className="h-9 appearance-none rounded-md border border-[#d9e8e6] bg-white px-3 py-2 pr-8 text-xs font-bold text-zinc-700 outline-none transition hover:border-[#00776f]/40 focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
                 onChange={(event) => handleCategoryChange(event.target.value)}
                 value={selectedCategory}
               >
@@ -325,7 +325,7 @@ function ReportsPage() {
         </div>
 
         {isLoading && !categoryExpense ? (
-          <div className="mt-5 grid h-[260px] place-items-center rounded-lg bg-[#fbfaf7] text-sm text-zinc-500">
+          <div className="mt-5 grid h-[260px] place-items-center rounded-lg bg-[#f1f9f7] text-sm text-zinc-500">
             <span className="inline-flex items-center gap-2">
               <Loader2 className="animate-spin" size={16} />
               Loading category trend...

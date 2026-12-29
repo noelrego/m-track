@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spendwise-app-v2';
+const CACHE_NAME = 'spendwise-app-v3';
 const APP_SHELL = [
   '/',
   '/manifest.webmanifest',

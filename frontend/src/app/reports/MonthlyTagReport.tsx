@@ -194,7 +194,7 @@ export function MonthlyTagReport({
 
   return (
     <motion.section
-      className="w-full rounded-lg border border-[#eadfd5] bg-white p-5 shadow-xl shadow-[#dfb49f]/15 sm:p-6"
+      className="w-full rounded-lg border border-[#d9e8e6] bg-white p-5 shadow-xl shadow-[#9dbdbb]/15 sm:p-6"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28, ease: 'easeOut', delay: 0.16 }}
@@ -214,7 +214,7 @@ export function MonthlyTagReport({
             <span className="sr-only">Report month</span>
             <select
               aria-label="Report month"
-              className="h-9 appearance-none rounded-md border border-[#eadfd5] bg-white px-3 py-2 pr-8 text-xs font-bold text-zinc-700 outline-none transition hover:border-[#f36f4e]/40 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+              className="h-9 appearance-none rounded-md border border-[#d9e8e6] bg-white px-3 py-2 pr-8 text-xs font-bold text-zinc-700 outline-none transition hover:border-[#00776f]/40 focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
               onChange={(event) => updateMonth(selectedYear, event.target.value)}
               value={selectedMonth}
             >
@@ -234,7 +234,7 @@ export function MonthlyTagReport({
             <span className="sr-only">Report year</span>
             <select
               aria-label="Report year"
-              className="h-9 appearance-none rounded-md border border-[#eadfd5] bg-white px-3 py-2 pr-8 text-xs font-bold text-zinc-700 outline-none transition hover:border-[#f36f4e]/40 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+              className="h-9 appearance-none rounded-md border border-[#d9e8e6] bg-white px-3 py-2 pr-8 text-xs font-bold text-zinc-700 outline-none transition hover:border-[#00776f]/40 focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
               onChange={(event) =>
                 updateMonth(Number(event.target.value), selectedMonth)
               }
@@ -274,7 +274,7 @@ export function MonthlyTagReport({
               size={16}
             />
             <input
-              className="h-10 w-full rounded-md border border-[#eadfd5] bg-white py-2 pl-9 pr-3 text-sm font-semibold text-zinc-800 outline-none transition placeholder:text-zinc-400 focus:border-[#f36f4e] focus:ring-4 focus:ring-[#f36f4e]/10"
+              className="h-10 w-full rounded-md border border-[#d9e8e6] bg-white py-2 pl-9 pr-3 text-sm font-semibold text-zinc-800 outline-none transition placeholder:text-zinc-400 focus:border-[#00776f] focus:ring-4 focus:ring-[#00776f]/10"
               onChange={(event) => setTagSearch(event.target.value)}
               placeholder="Search tags"
               type="text"
@@ -284,14 +284,14 @@ export function MonthlyTagReport({
 
           <div className="flex max-h-44 flex-wrap gap-2 overflow-y-auto pr-1">
             {isLoadingTags ? (
-              <div className="inline-flex items-center gap-2 rounded-md bg-[#fbfaf7] px-3 py-2 text-sm font-semibold text-zinc-500">
+              <div className="inline-flex items-center gap-2 rounded-md bg-[#f1f9f7] px-3 py-2 text-sm font-semibold text-zinc-500">
                 <Loader2 className="animate-spin" size={15} />
                 Loading tags...
               </div>
             ) : null}
 
             {!isLoadingTags && !visibleTags.length ? (
-              <div className="rounded-md bg-[#fbfaf7] px-3 py-2 text-sm font-semibold text-zinc-500">
+              <div className="rounded-md bg-[#f1f9f7] px-3 py-2 text-sm font-semibold text-zinc-500">
                 No tags found.
               </div>
             ) : null}
@@ -305,7 +305,7 @@ export function MonthlyTagReport({
                   className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition ${
                     isSelected
                       ? 'border-[#66bfb6] bg-[#edf8f6] text-[#287d74]'
-                      : 'border-[#eadfd5] bg-white text-zinc-600 hover:border-[#f36f4e]/40 hover:text-zinc-950'
+                      : 'border-[#d9e8e6] bg-white text-zinc-600 hover:border-[#00776f]/40 hover:text-zinc-950'
                   }`}
                   key={tag.id}
                   onClick={() => toggleTag(tag.id)}
@@ -319,16 +319,16 @@ export function MonthlyTagReport({
           </div>
 
           {selectedTags.length ? (
-            <div className="flex flex-wrap items-center gap-2 border-t border-[#eadfd5] pt-3">
+            <div className="flex flex-wrap items-center gap-2 border-t border-[#d9e8e6] pt-3">
               {selectedTags.map((tag) => (
                 <span
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#fff0eb] px-3 text-xs font-bold text-[#b1462d]"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#dff5ee] px-3 text-xs font-bold text-[#005a56]"
                   key={tag.id}
                 >
                   {tag.name}
                   <button
                     aria-label={`Remove ${tag.name}`}
-                    className="grid h-5 w-5 place-items-center rounded-full text-[#b1462d] transition hover:bg-white"
+                    className="grid h-5 w-5 place-items-center rounded-full text-[#005a56] transition hover:bg-white"
                     onClick={() => removeTag(tag.id)}
                     type="button"
                   >
@@ -338,7 +338,7 @@ export function MonthlyTagReport({
               ))}
 
               <button
-                className="h-8 rounded-full px-3 text-xs font-bold text-zinc-500 transition hover:bg-[#fbfaf7] hover:text-zinc-950"
+                className="h-8 rounded-full px-3 text-xs font-bold text-zinc-500 transition hover:bg-[#f1f9f7] hover:text-zinc-950"
                 onClick={() => setSelectedTagIds([])}
                 type="button"
               >
@@ -348,7 +348,7 @@ export function MonthlyTagReport({
           ) : null}
         </div>
 
-        <div className="rounded-md bg-[#fbfaf7] p-4">
+        <div className="rounded-md bg-[#f1f9f7] p-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs font-bold uppercase text-zinc-400">
@@ -360,7 +360,7 @@ export function MonthlyTagReport({
               </p>
             </div>
 
-            <CalendarDays className="text-[#f36f4e]" size={20} />
+            <CalendarDays className="text-[#00776f]" size={20} />
           </div>
 
           {reportError ? (
@@ -370,7 +370,7 @@ export function MonthlyTagReport({
           ) : null}
 
           {!selectedTagIds.length ? (
-            <div className="mt-4 rounded-md border border-dashed border-[#eadfd5] bg-white px-4 py-6 text-center text-sm font-semibold text-zinc-500">
+            <div className="mt-4 rounded-md border border-dashed border-[#d9e8e6] bg-white px-4 py-6 text-center text-sm font-semibold text-zinc-500">
               Select tags to view month spend.
             </div>
           ) : null}
@@ -401,7 +401,7 @@ export function MonthlyTagReport({
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
                 {report.tags.map((tag) => (
                   <article
-                    className="rounded-md border border-[#eadfd5] bg-white px-3 py-3"
+                    className="rounded-md border border-[#d9e8e6] bg-white px-3 py-3"
                     key={tag.tagId}
                   >
                     <div className="flex items-center justify-between gap-3">

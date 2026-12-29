@@ -70,7 +70,7 @@
 }
 .amount-entry:focus-within {
   text-decoration: underline;
-  text-decoration-color: #e857402a;
+  text-decoration-color: #02887240;
   text-decoration-thickness: 2px;
   text-underline-offset: 9px;
 }
@@ -84,10 +84,10 @@
   caret-color: var(--accent);
 }
 .amount-entry input::placeholder {
-  color: #a39ba5;
+  color: #759894;
 }
 .amount-entry:has(input:placeholder-shown) {
-  color: #a39ba5;
+  color: #759894;
 }
 .category-picks {
   display: grid;
@@ -153,7 +153,7 @@
 }
 
 .entry-note:focus-within {
-  box-shadow: 0 0 0 2px #f56d5466;
+  box-shadow: 0 0 0 2px #00837866;
 }
 .extra-fields {
   display: grid;
@@ -180,14 +180,14 @@
   font-size: 26px;
   font-weight: 590;
   line-height: 1;
-  background: linear-gradient(150deg, #fffc, #ffffff55);
+  background: var(--pearl);
   box-shadow:
     inset 0 0 0 1px #fff,
     0 4px 12px #7544560d;
   user-select: none;
 }
 .keypad button:active {
-  background: #ffe0da;
+  background: #ccfcf0;
 }
 .entry .entry-save {
   width: 100%;
@@ -243,7 +243,7 @@
   max-width: 100%;
 }
 .tag-choices [aria-pressed='true'] {
-  background: #27242c;
+  background: var(--primary);
   color: white;
 }
 .picker .sheet-body {
@@ -305,4 +305,64 @@
   .entry .sheet-inside {
     padding-inline: 12px;
   }
+}
+
+.entry-form .amount-entry {
+  color: #064648;
+  font-variant-numeric: tabular-nums;
+}
+.entry-form .amount-entry input {
+  font-family: inherit;
+}
+.entry .category-picks .symbol {
+  border-radius: 50%;
+}
+.entry-form .entry-note,
+.entry-form .extra-fields button {
+  border-radius: 24px;
+  background: linear-gradient(135deg, #ffffffbd, #caf0e684);
+  box-shadow: var(--rim);
+}
+.entry .entry-save {
+  box-shadow:
+    var(--glow),
+    inset 0 1px 3px #dcfff6,
+    0 10px 25px #06978c24;
+}
+.sheet.entry {
+  background: radial-gradient(ellipse at 45% 8%, #90f5df95, transparent 37%), var(--sheet);
+}
+.picker .line-row[aria-pressed='true'] {
+  color: var(--accent);
+}
+.picker .text-red-500 {
+  color: var(--accent);
+}
+
+.emi-fields {
+  border-radius: 24px;
+  padding: 14px;
+  background: var(--pearl);
+  box-shadow: var(--rim);
+}
+.emi-fields label {
+  min-width: 0;
+}
+.sheet-body .segmented button {
+  font-size: 14px;
+  min-height: 42px;
+}
+.emi-summary {
+  background: linear-gradient(130deg, #d4fff4, #ffeadd);
+  padding: 12px 14px;
+  border-radius: 20px;
+  font-size: 14px;
+}
+.emi-summary > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  overflow-wrap: anywhere;
 }
